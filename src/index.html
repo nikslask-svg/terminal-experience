@@ -381,6 +381,124 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.08em}
 .ptab.zero:not([aria-selected="true"]){opacity:.5}
 .months{padding-left:12px;border-left:2px solid color-mix(in srgb,var(--glow) 45%,var(--line))}
 @media (max-width:560px){.months{padding-left:8px}}
+:root[data-accent="blue"]{--accent:#1f5fc9;--accent-ink:#ffffff;--accent-soft:#dde8fb;--glow:#2f7bf0;--glow2:#7a5cff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"])[data-accent="blue"]{--accent:#6aa6ff;--accent-ink:#08101a;--accent-soft:#12284d;--glow:#5aa2ff;--glow2:#8f7bff}}
+:root[data-theme="dark"][data-accent="blue"]{--accent:#6aa6ff;--accent-ink:#08101a;--accent-soft:#12284d;--glow:#5aa2ff;--glow2:#8f7bff}
+:root[data-accent="violet"]{--accent:#6a3fd1;--accent-ink:#ffffff;--accent-soft:#e8e0fb;--glow:#8b5cf6;--glow2:#ec6bd0}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"])[data-accent="violet"]{--accent:#b69cff;--accent-ink:#0d0818;--accent-soft:#2a1f4d;--glow:#a78bfa;--glow2:#f08ad8}}
+:root[data-theme="dark"][data-accent="violet"]{--accent:#b69cff;--accent-ink:#0d0818;--accent-soft:#2a1f4d;--glow:#a78bfa;--glow2:#f08ad8}
+:root[data-accent="rose"]{--accent:#c2255c;--accent-ink:#ffffff;--accent-soft:#fbe0ea;--glow:#e8457c;--glow2:#f59e0b}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"])[data-accent="rose"]{--accent:#ff7aa8;--accent-ink:#1a0610;--accent-soft:#4a1730;--glow:#ff6b9a;--glow2:#ffb454}}
+:root[data-theme="dark"][data-accent="rose"]{--accent:#ff7aa8;--accent-ink:#1a0610;--accent-soft:#4a1730;--glow:#ff6b9a;--glow2:#ffb454}
+
+/* ---------- v3: drawer, insights, palette, display menu, mobile nav ---------- */
+:root{--series-1:#257de0}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--series-1:#338ced}}
+:root[data-theme="dark"]{--series-1:#338ced}
+.top-actions{display:flex;gap:8px;align-items:center}
+.btn svg{flex:none}
+.kbd{font-family:var(--f-mono);font-size:11.5px;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--ink-2);background:var(--surface-2)}
+#btn-k{padding:0 8px}
+/* drawer */
+.scrim{justify-content:flex-end;align-items:stretch;padding:0;overflow:hidden}
+.sheet{margin:0;height:100%;width:min(720px,100%);max-width:none;border-radius:20px 0 0 20px;overflow-y:auto;animation:slidein .28s cubic-bezier(.2,.8,.2,1)}
+.sheet.wide{width:min(1000px,100%)}
+@keyframes slidein{from{transform:translateX(48px);opacity:0}to{transform:none;opacity:1}}
+@media (min-width:880px){.sheet-body.two{grid-template-columns:1fr}}
+@media (min-width:1280px){.sheet-body.two{grid-template-columns:minmax(0,1fr) 290px}}
+.head-r{display:flex;align-items:center;gap:2px;flex:none}
+.navb{background:none;border:1px solid var(--line);border-radius:8px;width:30px;height:30px;cursor:pointer;color:var(--ink-2);font-size:18px;line-height:1;display:grid;place-items:center}
+.navb:hover:not([disabled]){background:var(--surface-2);color:var(--ink)}
+.navb[disabled]{opacity:.35;cursor:default}
+.navpos{font-family:var(--f-mono);font-size:11.5px;color:var(--ink-2);padding:0 6px}
+/* drag and drop */
+.card[draggable="true"]{cursor:grab}
+.card.dragging{opacity:.45;transform:rotate(-1.2deg) scale(.98)}
+.col.drop{outline:2px dashed var(--glow);outline-offset:-3px;background:color-mix(in srgb,var(--glow) 10%,var(--surface))}
+/* density */
+.dense .card{padding:8px 11px;gap:2px}
+.dense .card .merchant,.dense .track,.dense .card .meta .mono{display:none}
+.dense .col{gap:6px;padding:10px 8px}
+.dense td{padding:6px 12px}
+/* skeleton */
+.skel{border-radius:10px;background:linear-gradient(100deg,color-mix(in srgb,var(--ink-2) 12%,transparent) 30%,color-mix(in srgb,var(--ink-2) 24%,transparent) 50%,color-mix(in srgb,var(--ink-2) 12%,transparent) 70%);background-size:300% 100%;animation:shim 1.4s linear infinite}
+.skel-card{height:92px}.skel-h{height:18px;width:60%;margin:4px}
+@keyframes shim{from{background-position:100% 0}to{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}.sheet{animation:none}}
+/* display menu */
+.look{position:fixed;z-index:70;width:290px;padding:14px;border-radius:14px;background:var(--surface);border:1px solid color-mix(in srgb,var(--glow) 30%,var(--line));box-shadow:var(--shadow);display:flex;flex-direction:column;gap:14px}
+.opt-t{font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:6px;letter-spacing:.04em;text-transform:uppercase}
+.opt-row{display:flex;gap:6px;flex-wrap:wrap}
+.opt{min-height:32px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:500}
+.opt:hover{background:var(--surface-2)}
+.opt[aria-pressed="true"]{border-color:var(--glow);box-shadow:0 0 0 2px color-mix(in srgb,var(--glow) 25%,transparent);background:var(--accent-soft)}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed="true"]{box-shadow:0 0 0 2px var(--ink)}
+/* command palette */
+.kpal{position:fixed;inset:0;z-index:90;background:var(--scrim);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 16px;animation:fade .14s ease-out}
+.kbox{width:min(640px,100%);max-height:70vh;display:flex;flex-direction:column;border-radius:16px;background:var(--surface);border:1px solid color-mix(in srgb,var(--glow) 35%,var(--line));box-shadow:0 0 0 1px color-mix(in srgb,var(--glow) 12%,transparent),0 30px 80px rgba(0,0,0,.45),0 0 60px color-mix(in srgb,var(--glow) 14%,transparent);overflow:hidden}
+.kin{border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:16px;padding:16px 18px;outline:none}
+.klist{overflow-y:auto;padding:6px}
+.ksec{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);padding:10px 12px 4px}
+.kitem{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:9px 12px;border-radius:9px;cursor:pointer}
+.kitem.on{background:color-mix(in srgb,var(--glow) 16%,transparent)}
+.kitem .kt{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kitem .kh{color:var(--ink-2);font-size:12.5px;font-family:var(--f-mono);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kempty{padding:18px;color:var(--ink-2)}
+.khint{font-size:11.5px;color:var(--ink-2);padding:8px 14px;border-top:1px solid var(--line)}
+/* insights */
+.tiles{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+.tile{flex:1 1 170px;padding:12px 16px;border-radius:var(--r-md);background:var(--glass);border:1px solid var(--line);box-shadow:var(--sh-1)}
+.tile .tn{font-family:var(--f-mono);font-size:28px;font-weight:500;line-height:1.1;text-shadow:0 0 22px color-mix(in srgb,var(--glow) 45%,transparent)}
+.tile .tl{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin-top:2px}
+.ins-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px}
+.pnl{padding:16px 18px 18px;border-radius:var(--r-lg);background:var(--glass);border:1px solid color-mix(in srgb,var(--line) 75%,var(--glow));box-shadow:var(--sh-1);min-width:0}
+.pnl.span2{grid-column:1/-1}
+.pnl h3{font-size:15px;font-weight:600}
+.pnl .ps{color:var(--ink-2);font-size:12.5px;margin:2px 0 12px}
+.chart{display:flex;gap:8px}
+.chart .plot{position:relative;flex:1;height:200px;margin-left:30px;border-bottom:1px solid var(--line)}
+.grid-l{position:absolute;left:0;right:0;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);height:0}
+.grid-l span{position:absolute;left:-34px;top:-8px;font-size:11px;color:var(--ink-2);font-family:var(--f-mono);width:28px;text-align:right}
+.cols{position:absolute;inset:0;display:flex;align-items:flex-end;gap:2px}
+.colw{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center;background:none;border:0;padding:0 2px;cursor:pointer;min-width:0}
+.colw:focus-visible{outline-offset:-2px}
+.bar{width:100%;max-width:44px;background:var(--series-1);border-radius:4px 4px 0 0;min-height:0;transition:height .5s cubic-bezier(.2,.8,.2,1),opacity .15s}
+.bar.dim{opacity:.4}
+.colw:hover .bar{filter:brightness(1.12)}
+.xl{display:flex;margin:6px 0 0 38px;gap:2px}
+.xl span{flex:1;text-align:center;font-size:11.5px;color:var(--ink-2);min-width:0;overflow:hidden;text-overflow:clip;white-space:nowrap}
+.hb{display:flex;flex-direction:column;gap:6px}
+.hrow{display:grid;grid-template-columns:minmax(80px,170px) 1fr 52px;gap:10px;align-items:center;background:none;border:0;padding:3px 4px;border-radius:8px;cursor:pointer;text-align:left;width:100%}
+.hrow:hover:not([disabled]){background:color-mix(in srgb,var(--glow) 8%,transparent)}
+.hrow[disabled]{cursor:default}
+.hl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ht{height:10px;border-radius:0 4px 4px 0;background:color-mix(in srgb,var(--ink-2) 10%,transparent);display:block;border-radius:5px}
+.hf{display:block;height:100%;background:var(--series-1);border-radius:5px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.hrow.other .hf{background:var(--ink-2);opacity:.6}
+.hv{font-family:var(--f-mono);font-size:12.5px;text-align:right}
+.tip{position:fixed;z-index:95;pointer-events:none;background:var(--ink);color:var(--bg);padding:7px 11px;border-radius:9px;font-size:12.5px;display:flex;flex-direction:column;gap:1px;box-shadow:var(--shadow);max-width:260px}
+.tip small{opacity:.75}
+/* mobile nav */
+.bnav{display:none}
+@media (max-width:720px){
+  body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+  .seg,.top-actions #btn-new,#btn-k,.top-actions .lbl{display:none}
+  .sheet{border-radius:0;width:100%}.sheet.wide{width:100%}
+  .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:55;justify-content:space-around;align-items:center;gap:2px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));
+    background:color-mix(in srgb,var(--surface) 86%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid color-mix(in srgb,var(--line) 70%,var(--glow))}
+  .bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:6px 2px;color:var(--ink-2);font-size:11px;cursor:pointer;border-radius:10px}
+  .bnav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .bnav button[aria-current="page"]{color:var(--glow)}
+  .bnav button[aria-current="page"] svg{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--glow) 60%,transparent))}
+  .bnav .fab{flex:none;width:52px;height:52px;margin-top:-22px;border-radius:50%;padding:0;justify-content:center;color:var(--accent-ink);
+    background:linear-gradient(135deg,var(--glow),color-mix(in srgb,var(--glow) 40%,var(--glow2)));box-shadow:0 8px 24px color-mix(in srgb,var(--glow) 50%,transparent)}
+  .bnav .fab svg{stroke-width:2.2}
+  .bulk{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+  .chart .plot{height:170px}
+  .hrow{grid-template-columns:minmax(70px,120px) 1fr 44px}
+}
 </style>
 
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -443,12 +561,18 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.08em}
       <p class="sub">Επιστροφές terminals και καρτών σε ένα κοινό σημείο, με status, ιστορικό και ειδοποίηση όταν κάτι μένει πίσω.</p>
       </div>
     </div>
-    <button id="btn-new" class="btn primary" type="button">+ Νέο return</button>
+    <div class="top-actions">
+      <button id="btn-look" class="btn" type="button" aria-haspopup="dialog" title="Εμφάνιση: θέμα, πυκνότητα, χρώμα">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+        <span class="lbl">Εμφάνιση</span></button>
+      <button id="btn-new" class="btn primary" type="button">+ Νέο return</button>
+    </div>
   </header>
   <div id="banner" class="banner" hidden></div>
   <section id="stats" class="stats" aria-label="Σύνοψη"></section>
   <section class="toolbar" aria-label="Φίλτρα και προβολή">
     <input id="q" class="ctl search" type="search" placeholder="Αναζήτηση ( / ): order, SN, επωνυμία, ΑΦΜ, case" aria-label="Αναζήτηση">
+    <button id="btn-k" class="btn" type="button" title="Γρήγορη αναζήτηση και ενέργειες (Ctrl K)"><span class="kbd">Ctrl K</span></button>
     <select id="f-country-filter" class="ctl" aria-label="Χώρα"></select>
     <select id="f-reason-filter" class="ctl" aria-label="Λόγος"></select>
     <select id="f-status-filter" class="ctl" aria-label="Status" hidden></select>
@@ -458,11 +582,19 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.08em}
       <button id="v-board" type="button" aria-pressed="true">Board</button>
       <button id="v-list" type="button" aria-pressed="false">Λίστα</button>
       <button id="v-arch" type="button" aria-pressed="false">Αρχείο</button>
+      <button id="v-ins" type="button" aria-pressed="false">Insights</button>
     </div>
   </section>
   <main id="main" aria-live="polite"></main>
 </div>
 <div id="scrim" class="scrim" hidden></div>
+<nav id="bnav" class="bnav" aria-label="Πλοήγηση">
+  <button type="button" data-v="board"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="13" rx="1.5"/></svg><span>Board</span></button>
+  <button type="button" data-v="list"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Λίστα</span></button>
+  <button id="b-new" type="button" class="fab" aria-label="Νέο return"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button type="button" data-v="archive"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg><span>Αρχείο</span></button>
+  <button type="button" data-v="insights"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span>Insights</span></button>
+</nav>
 <div id="bulk" class="bulk" role="region" aria-label="Μαζικές ενέργειες" hidden></div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
@@ -492,7 +624,7 @@ var STALE_DAYS=5, CLOSED_ON_BOARD=12;
 var db=null,user=null,dl=null,uid=null,RO=false;
 var items=[],loaded=false,slow=false,noDb=false,dbErr=null;
 var archive=null,archLoading=false,archErr=false,archC={},archR={};
-var sel={};
+var sel={}, navList=[], archNav=[], dragIds=null;
 var state={view:'board',year:'',month:0,q:'',country:'',reason:'',status:'',attention:false,archPage:0};
 try{var sv=localStorage.getItem('returns-desk-view'); if(sv==='list'||sv==='board') state.view=sv;}catch(e){}
 
@@ -663,17 +795,21 @@ function syncToolbar(){
   $('#v-board').setAttribute('aria-pressed',state.view==='board'?'true':'false');
   $('#v-list').setAttribute('aria-pressed',state.view==='list'?'true':'false');
   $('#v-arch').setAttribute('aria-pressed',state.view==='archive'?'true':'false');
+  $('#v-ins').setAttribute('aria-pressed',state.view==='insights'?'true':'false');
+  [].forEach.call(document.querySelectorAll('#bnav [data-v]'),function(b){ if(b.dataset.v===state.view) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
+  $('#b-new').hidden=RO||noDb;
   $('#f-status-filter').hidden=state.view!=='list';
   $('#btn-csv').hidden=!((state.view==='list'||state.view==='archive')&&dl);
   $('#btn-new').hidden=RO||noDb;
-  $('#btn-paste').hidden=RO||noDb||state.view==='archive';
+  $('#btn-paste').hidden=RO||noDb||state.view==='archive'||state.view==='insights';
 }
 function renderMain(){
   var m=$('#main'); m.textContent=''; renderBulk();
   if(state.view==='archive'){ renderArchive(m); return; }
+  if(state.view==='insights'){ renderInsights(m); return; }
   if(noDb){ m.append(h('div',{class:'panel'},h('h2',null,'Η βάση δεν είναι διαθέσιμη εδώ'),h('p',null,'Άνοιξε τη σελίδα μέσα από το Claude, συνδεδεμένος, για να φορτώσουν και να αποθηκεύονται οι καταχωρήσεις.'))); return; }
   if(dbErr){ m.append(h('div',{class:'panel'},h('h2',null,'Η σύνδεση με τη βάση διακόπηκε'),h('p',null,'Ανανέωσε τη σελίδα για να ξαναδοκιμάσεις. Οι αλλαγές που είχαν ήδη αποθηκευτεί δεν χάθηκαν.'))); return; }
-  if(!loaded&&!items.length){ m.append(h('div',{class:'panel'},h('h2',null,'Φόρτωση…'),slow?h('p',null,'Η σύνδεση αργεί. Οι καταχωρήσεις θα εμφανιστούν μόλις απαντήσει η βάση.'):null)); return; }
+  if(!loaded&&!items.length){ m.append(skeletonBoard(),slow?h('p',{class:'dim'},'Η σύνδεση αργεί. Οι καταχωρήσεις θα εμφανιστούν μόλις απαντήσει η βάση.'):null); return; }
   if(!items.length){
     m.append(h('div',{class:'panel'},h('h2',null,'Δεν υπάρχουν returns ακόμα'),
       h('p',null,'Κάθε serial number γίνεται μία γραμμή με δικό της status. Αν ένα order έχει τρία terminals, τα γράφεις μαζί και δημιουργούνται τρεις γραμμές.'),
@@ -696,7 +832,7 @@ function renderMain(){
   m.append(state.view==='board'?renderBoard(list):renderTable(list));
 }
 function renderBoard(list){
-  var b=h('div',{class:'board'});
+  var b=h('div',{class:'board'}), navIds=[]; navList=navIds;
   STATUSES.forEach(function(s){
     var cards=list.filter(function(i){return i.status===s.k});
     cards.sort(s.k==='closed'?function(a,c){return byArrival(c,a)}:byArrival);
@@ -705,8 +841,13 @@ function renderBoard(list){
       h('div',{class:'col-head'},h('span',{class:'dot s-'+s.k}),h('h3',null,s.label),h('span',{class:'count'},cards.length)));
     var nAtt=cards.filter(function(i){return flagsOf(i).length}).length; if(nAtt) c.firstChild.insertBefore(h('span',{class:'flagcount',title:'Χρειάζονται ενέργεια'},nAtt+' ⚑'),c.firstChild.lastChild);
     if(!cards.length) c.append(h('div',{class:'col-empty'},'Καμία γραμμή'));
-    shown.forEach(function(it){c.append(card(it))});
+    shown.forEach(function(it){c.append(card(it)); navIds.push(it.id)});
     if(shown.length<cards.length) c.append(h('div',{class:'col-more'},'+'+(cards.length-shown.length)+' παλαιότερα στη Λίστα'));
+    if(!RO){
+      c.addEventListener('dragover',function(e){ if(!dragIds) return; e.preventDefault(); c.classList.add('drop'); });
+      c.addEventListener('dragleave',function(e){ if(!c.contains(e.relatedTarget)) c.classList.remove('drop'); });
+      c.addEventListener('drop',function(e){ e.preventDefault(); c.classList.remove('drop'); if(dragIds) moveTo(dragIds,s.k); dragIds=null; });
+    }
     b.append(c);
   });
   return b;
@@ -715,7 +856,9 @@ function card(it){
   var fl=flagsOf(it), nx=nextOf(it.status);
   var urg=!fl.length?'':(!it.caseRef&&daysSince(it.arrivedAt)>STALE_DAYS)?' u-bad':' u-warn';
   var open=function(){openForm(it.id)};
-  return h('article',{class:'card st-'+it.status+urg+(sel[it.id]?' sel':''),tabindex:'0',role:'button','aria-label':(it.model||'Return')+' '+(it.serial||''),onclick:open,
+  return h('article',{class:'card st-'+it.status+urg+(sel[it.id]?' sel':''),draggable:!RO,
+      ondragstart:function(e){ dragIds=(sel[it.id]&&selIds().length>1)?selIds():[it.id]; try{e.dataTransfer.setData('text/plain',dragIds.join(','));e.dataTransfer.effectAllowed='move';}catch(x){} this.classList.add('dragging'); },
+      ondragend:function(){ this.classList.remove('dragging'); dragIds=null; [].forEach.call(document.querySelectorAll('.col.drop'),function(c){c.classList.remove('drop')}); },tabindex:'0',role:'button','aria-label':(it.model||'Return')+' '+(it.serial||''),onclick:open,
       onkeydown:function(e){ if(e.target===this&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open();} }},
     h('div',{class:'card-top'},h('div',{class:'card-title'},
       RO?null:h('input',{class:'sel-box',type:'checkbox',checked:!!sel[it.id],'aria-label':'Επιλογή '+(it.serial||''),
@@ -733,6 +876,7 @@ function card(it){
 }
 function renderTable(list,oldestFirst){
   list=list.slice().sort(function(a,b){return oldestFirst?byArrival(a,b):byArrival(b,a)});
+  navList=list.map(function(i){return i.id});
   var heads=['Άφιξη','Χώρα','Order','Μοντέλο','SN','Επωνυμία','Λόγος','Status','Case','Box'];
   var tb=h('tbody');
   list.forEach(function(it){
@@ -756,8 +900,8 @@ function loadArchive(){
     archive.forEach(function(r){ r._h=[r.orderNo,r.serial,r.merchant,r.vat,r.caseRef,r.model,r.box,r.voucher,r.comments,r.other].join(' ').toLowerCase();
       if(r.country) archC[r.country]=1; if(r.reason) archR[r.reason]=1; });
     archive.sort(function(a,b){ return (b.arrivedAt||'').localeCompare(a.arrivedAt||''); });
-    archLoading=false; if(state.view==='archive'||clean(state.q).length>=3) renderAll();
-  }).catch(function(){ archLoading=false; archErr=true; if(state.view==='archive') renderMain(); });
+    archLoading=false; if(state.view==='archive'||state.view==='insights'||clean(state.q).length>=3) renderAll();
+  }).catch(function(){ archLoading=false; archErr=true; if(state.view==='archive'||state.view==='insights') renderMain(); });
 }
 function filteredArchive(skipPeriod){
   var q=clean(state.q).toLowerCase();
@@ -772,7 +916,7 @@ function filteredArchive(skipPeriod){
 function renderArchive(m){
   if(archErr){ m.append(h('div',{class:'panel'},h('h2',null,'Το αρχείο δεν φορτώθηκε'),h('p',null,'Ανανέωσε τη σελίδα για να ξαναδοκιμάσεις.'))); return; }
   if(!archive){ m.append(h('div',{class:'panel'},h('h2',null,'Φόρτωση αρχείου…'),h('p',null,'Φορτώνονται οι παλιές και κλειστές καταχωρήσεις από το Excel. Παίρνει λίγα δευτερόλεπτα την πρώτη φορά.'))); loadArchive(); return; }
-  var list=filteredArchive(), pages=Math.max(1,Math.ceil(list.length/ARCH_PAGE));
+  var list=filteredArchive(), pages=Math.max(1,Math.ceil(list.length/ARCH_PAGE)); archNav=list;
   if(state.archPage>=pages) state.archPage=pages-1;
   m.append(periodBar(filteredArchive(true),renderMain));
   m.append(h('p',{class:'dim arch-note'},'Αρχείο μόνο για ανάγνωση: '+archive.length.toLocaleString('el-GR')+' κλειστές και παλιές καταχωρήσεις από το Excel. '+list.length.toLocaleString('el-GR')+' αποτελέσματα.'));
@@ -800,7 +944,7 @@ function openArchive(r){
   pairs.forEach(function(p){ if(p[1]) kv.append(h('dt',null,p[0]),h('dd',null,p[1])); });
   var sheet=h('div',{class:'sheet',role:'dialog','aria-modal':'true','aria-labelledby':'sheet-title'},
     h('div',{class:'sheet-head'},h('div',null,h('h2',{id:'sheet-title'},(r.model||'Return')+' · '+(r.serial||'')),h('div',{class:'dim mono'},(r.orderNo||'')+(r.country?' · '+r.country:''))),
-      h('button',{class:'x',type:'button','aria-label':'Κλείσιμο',onclick:closeSheet},'×')),
+      h('div',{class:'head-r'},navBtns(archNav.indexOf(r),archNav.length,function(i){openArchive(archNav[i])}),h('button',{class:'x',type:'button','aria-label':'Κλείσιμο',onclick:closeSheet},'×'))),
     h('p',{class:'dim'},'Εγγραφή αρχείου, μόνο για ανάγνωση.'),kv,
     h('div',{class:'actions'},h('button',{class:'btn',type:'button',onclick:closeSheet},'Κλείσιμο')));
   var scrim=$('#scrim'); scrim.textContent=''; scrim.append(sheet); scrim.hidden=false;
@@ -908,7 +1052,7 @@ function openForm(id){
     h('div',{class:'sheet-head'},
       h('div',null,h('h2',{id:'sheet-title'},isNew?'Νέο return':((v.model||'Return')+' · '+(v.serial||''))),
         isNew?null:h('div',{class:'dim mono'},(v.orderNo||'')+(v.country?' · '+v.country:''))),
-      h('button',{class:'x',type:'button','aria-label':'Κλείσιμο',onclick:closeSheet},'×')),
+      h('div',{class:'head-r'},isNew?null:navBtns(navList.indexOf(v.id),navList.length,function(i){openForm(navList[i])}),h('button',{class:'x',type:'button','aria-label':'Κλείσιμο',onclick:closeSheet},'×'))),
     h('div',{class:'sheet-body'+(isNew?'':' two')},form,histBox));
   var scrim=$('#scrim'); scrim.textContent=''; scrim.append(sheet); scrim.hidden=false;
   var first=$('#f-order'); if(first&&!RO) first.focus();
@@ -1055,6 +1199,202 @@ function openPaste(){
   var scrim=$('#scrim'); scrim.textContent=''; scrim.append(sheet); scrim.hidden=false; ta.focus();
 }
 
+/* ---------- v3 features ---------- */
+function navBtns(i,n,go){
+  if(i<0||n<2) return null;
+  return h('span',{class:'head-r'},
+    h('button',{class:'navb',type:'button','aria-label':'Προηγούμενη εγγραφή',disabled:i<=0,onclick:function(){go(i-1)}},'‹'),
+    h('span',{class:'navpos'},(i+1)+'/'+n),
+    h('button',{class:'navb',type:'button','aria-label':'Επόμενη εγγραφή',disabled:i>=n-1,onclick:function(){go(i+1)}},'›'));
+}
+function skeletonBoard(){
+  var b=h('div',{class:'board','aria-hidden':'true'});
+  for(var c=0;c<5;c++){ var col=h('div',{class:'col'},h('div',{class:'skel skel-h'})); for(var i=0;i<3;i++) col.append(h('div',{class:'skel skel-card'})); b.append(col); }
+  return b;
+}
+function moveTo(ids,key){
+  if(!db||RO) return;
+  var list=ids.map(function(id){return items.find(function(i){return i.id===id})}).filter(function(i){return i&&i.status!==key});
+  if(!list.length) return;
+  (async function(){
+    try{
+      for(var i=0;i<list.length;i++){ var it=list[i];
+        await col().doc(it.id).update({status:key,updatedAt:nowIso(),history:(it.history||[]).concat(hist('Status: '+ST[it.status].short+' → '+ST[key].short,it.orderNo)).slice(-80)}); }
+      toast(list.length===1?'Μετακινήθηκε σε «'+ST[key].short+'»':'Μετακινήθηκαν '+list.length+' γραμμές σε «'+ST[key].short+'»');
+      sel={}; renderBulk();
+    }catch(e){ toast(errText(e),true); }
+  })();
+}
+
+/* display preferences: theme, density, accent */
+var PREF={theme:'auto',density:'comfortable',accent:'teal'}, hostTheme=document.documentElement.getAttribute('data-theme');
+try{ var sp=JSON.parse(localStorage.getItem('returns-desk-pref')||'{}'); Object.keys(PREF).forEach(function(k){ if(sp[k]) PREF[k]=sp[k]; }); }catch(e){}
+function applyPref(save){
+  var r=document.documentElement;
+  if(PREF.theme==='light'||PREF.theme==='dark') r.setAttribute('data-theme',PREF.theme);
+  else if(hostTheme) r.setAttribute('data-theme',hostTheme); else r.removeAttribute('data-theme');
+  if(PREF.accent&&PREF.accent!=='teal') r.setAttribute('data-accent',PREF.accent); else r.removeAttribute('data-accent');
+  document.body.classList.toggle('dense',PREF.density==='compact');
+  if(save){ try{localStorage.setItem('returns-desk-pref',JSON.stringify(PREF))}catch(e){} }
+}
+applyPref(false);
+var lookEl=null;
+function closeLook(){ if(lookEl){ lookEl.remove(); lookEl=null; document.removeEventListener('pointerdown',lookOut,true); } }
+function lookOut(e){ if(lookEl&&!lookEl.contains(e.target)&&e.target.closest&&!e.target.closest('#btn-look')) closeLook(); }
+function toggleLook(btn){
+  if(lookEl){ closeLook(); return; }
+  lookEl=h('div',{class:'look',role:'dialog','aria-label':'Εμφάνιση'}); document.body.append(lookEl);
+  var rc=btn.getBoundingClientRect(); lookEl.style.top=(rc.bottom+8)+'px'; lookEl.style.right=Math.max(8,innerWidth-rc.right)+'px';
+  document.addEventListener('pointerdown',lookOut,true);
+  function fill(){
+    lookEl.textContent='';
+    function group(title,key,opts){
+      var row=h('div',{class:'opt-row'});
+      opts.forEach(function(o){ row.append(h('button',{class:'opt',type:'button','aria-pressed':PREF[key]===o[0]?'true':'false',onclick:function(){PREF[key]=o[0];applyPref(true);fill();}},o[1])); });
+      return h('div',null,h('div',{class:'opt-t'},title),row);
+    }
+    var sw=h('div',{class:'opt-row'});
+    [['teal','#0d9fb0'],['blue','#2f7bf0'],['violet','#8b5cf6'],['rose','#e8457c']].forEach(function(a){
+      sw.append(h('button',{class:'sw',type:'button',style:'background:'+a[1],'aria-label':'Χρώμα '+a[0],'aria-pressed':PREF.accent===a[0]?'true':'false',onclick:function(){PREF.accent=a[0];applyPref(true);fill();}}));
+    });
+    lookEl.append(group('Θέμα','theme',[['auto','Αυτόματο'],['light','Φωτεινό'],['dark','Σκοτεινό']]),
+      group('Πυκνότητα καρτών','density',[['comfortable','Άνετη'],['compact','Compact']]),
+      h('div',null,h('div',{class:'opt-t'},'Χρώμα'),sw));
+  }
+  fill();
+}
+
+/* command palette (Ctrl/Cmd + K) */
+var kpEl=null;
+function closePalette(){ if(kpEl){ kpEl.remove(); kpEl=null; } }
+function openPalette(){
+  if(kpEl){ closePalette(); return; }
+  closeLook();
+  var inp=h('input',{class:'kin',type:'text',placeholder:'Αναζήτηση εγγραφής (SN, order, επωνυμία) ή ενέργειας…','aria-label':'Γρήγορη αναζήτηση',autocomplete:'off'});
+  var listEl=h('div',{class:'klist',role:'listbox'}), flat=[], idx=0;
+  kpEl=h('div',{class:'kpal',onmousedown:function(e){ if(e.target===kpEl) closePalette(); }},
+    h('div',{class:'kbox',role:'dialog','aria-modal':'true','aria-label':'Γρήγορη αναζήτηση'},inp,listEl,h('div',{class:'khint'},'↑↓ επιλογή · Enter άνοιγμα · Esc κλείσιμο')));
+  document.body.append(kpEl); inp.focus();
+  function actions(){
+    var a=[];
+    if(!RO&&!noDb){ a.push(['Νέο return','',function(){openForm(null)}],['Επικόλληση από Excel','',openPaste]); }
+    a.push(['Προβολή: Board','',function(){setView('board')}],['Προβολή: Λίστα','',function(){setView('list')}],['Προβολή: Αρχείο','',function(){setView('archive')}],['Προβολή: Insights','',function(){setView('insights')}],
+      ['Χρειάζονται ενέργεια','',function(){state.attention=true;state.view=state.view==='board'?'list':state.view;renderAll();}],
+      ['Θέμα: Φωτεινό','',function(){PREF.theme='light';applyPref(true)}],['Θέμα: Σκοτεινό','',function(){PREF.theme='dark';applyPref(true)}],['Θέμα: Αυτόματο','',function(){PREF.theme='auto';applyPref(true)}],
+      ['Πυκνότητα: Compact','',function(){PREF.density='compact';applyPref(true)}],['Πυκνότητα: Άνετη','',function(){PREF.density='comfortable';applyPref(true)}]);
+    if(dl) a.push(['Εξαγωγή CSV','',exportCsv]);
+    return a;
+  }
+  function build(){
+    var q=clean(inp.value).toLowerCase(), toks=q.split(/\s+/).filter(Boolean); flat=[]; listEl.textContent='';
+    function has(hay){ return toks.every(function(t){return hay.indexOf(t)>=0}); }
+    function sec(title,arr){ if(!arr.length) return; listEl.append(h('div',{class:'ksec'},title)); arr.forEach(function(x){ x.i=flat.length; flat.push(x); listEl.append(rowEl(x)); }); }
+    function rowEl(x){ return h('div',{class:'kitem'+(x.i===idx?' on':''),role:'option','data-i':x.i,onmousemove:function(){ if(idx!==x.i){idx=x.i;mark();} },onclick:function(){run(x)}},h('span',{class:'kt'},x.t),x.h?h('span',{class:'kh'},x.h):null); }
+    var acts=actions().filter(function(a){return !q||has(a[0].toLowerCase())}).map(function(a){return {t:a[0],h:a[1],f:a[2]}});
+    var recs=[], arch=[];
+    if(q){
+      recs=items.filter(function(it){return has([it.orderNo,it.serial,it.merchant,it.vat,it.caseRef,it.model,it.box,it.voucher,it.comments].join(' ').toLowerCase())}).slice(0,7)
+        .map(function(it){return {t:(it.model||'—')+' · '+(it.serial||'—'),h:(it.orderNo||'')+(it.merchant?' · '+it.merchant:''),f:function(){ if(state.view==='archive'||state.view==='insights') setView('board'); openForm(it.id); }}});
+      if(q.length>=3){ if(archive){ var c=0; for(var i=0;i<archive.length&&c<5;i++){ var r=archive[i]; if(has(r._h)){ c++; (function(r){ arch.push({t:(r.model||'—')+' · '+(r.serial||'—'),h:(r.orderNo||'')+(r.merchant?' · '+r.merchant:'')+' · '+fmt(r.arrivedAt),f:function(){ archNav=[r]; openArchive(r); }}); })(r); } } } else loadArchive(); }
+    }
+    sec('Εγγραφές',recs); sec('Αρχείο',arch); sec('Ενέργειες',acts);
+    if(!flat.length) listEl.append(h('div',{class:'kempty'},'Δεν βρέθηκε τίποτα.'));
+    idx=Math.min(idx,Math.max(0,flat.length-1)); mark();
+  }
+  function mark(){ [].forEach.call(listEl.querySelectorAll('.kitem'),function(el){ var on=+el.dataset.i===idx; el.classList.toggle('on',on); if(on) el.scrollIntoView({block:'nearest'}); }); }
+  function run(x){ closePalette(); setTimeout(x.f,0); }
+  inp.addEventListener('input',function(){idx=0;build()});
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='ArrowDown'){ e.preventDefault(); idx=Math.min(flat.length-1,idx+1); mark(); }
+    else if(e.key==='ArrowUp'){ e.preventDefault(); idx=Math.max(0,idx-1); mark(); }
+    else if(e.key==='Enter'){ e.preventDefault(); if(flat[idx]) run(flat[idx]); }
+    else if(e.key==='Escape'){ e.preventDefault(); closePalette(); }
+  });
+  build();
+}
+document.addEventListener('keydown',function(e){
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){ e.preventDefault(); openPalette(); }
+  else if(e.key==='Escape'&&lookEl) closeLook();
+});
+
+/* insights */
+var tipEl=null;
+function showTip(e,title,val,sub){
+  if(!tipEl){ tipEl=h('div',{class:'tip',role:'tooltip'}); document.body.append(tipEl); }
+  tipEl.textContent=''; tipEl.append(h('strong',null,title),h('span',null,val),sub?h('small',null,sub):null); tipEl.hidden=false;
+  tipEl.style.left=Math.min(e.clientX+14,innerWidth-200)+'px'; tipEl.style.top=Math.max(8,e.clientY-54)+'px';
+}
+function hideTip(){ if(tipEl) tipEl.hidden=true; }
+function insightRows(){
+  var q=clean(state.q).toLowerCase(), out=[];
+  function ok(r,hay){ if(state.country&&r.country!==state.country) return false; if(state.reason&&r.reason!==state.reason) return false; if(q&&hay.indexOf(q)<0) return false; return true; }
+  items.forEach(function(it){ if(ok(it,[it.orderNo,it.serial,it.merchant,it.vat,it.caseRef,it.model,it.box,it.voucher,it.comments,it.other].join(' ').toLowerCase())) out.push(it); });
+  if(archive) archive.forEach(function(r){ if(ok(r,r._h)) out.push(r); });
+  return out;
+}
+function tally(rows,key,top){
+  var m={}; rows.forEach(function(r){ var k=clean(r[key])||'—'; m[k]=(m[k]||0)+1; });
+  var a=Object.keys(m).map(function(k){return [k,m[k]]}).sort(function(x,y){return y[1]-x[1]});
+  if(top&&a.length>top){ var rest=a.slice(top).reduce(function(s,x){return s+x[1]},0); a=a.slice(0,top); a.push(['Άλλοι',rest,true]); }
+  return a;
+}
+function niceMax(v){ var p=Math.pow(10,Math.floor(Math.log10(Math.max(1,v)))), f=v/p; return (f<=1?1:f<=2?2:f<=5?5:10)*p; }
+function colChart(labels,vals,active,onPick,unit){
+  var top=niceMax(Math.max.apply(null,vals.concat([1]))), plot=h('div',{class:'plot'}), cols=h('div',{class:'cols'});
+  [1,.5,0].forEach(function(f){ plot.append(h('div',{class:'grid-l',style:'bottom:'+(f*100)+'%'},h('span',null,Math.round(top*f)))); });
+  vals.forEach(function(v,i){
+    var bar=h('div',{class:'bar'+(active!=null&&active!==i?' dim':''),style:'height:0%','data-h':(v/top*100)});
+    cols.append(h('button',{class:'colw',type:'button','aria-label':labels[i]+': '+v+' '+unit,
+      onpointermove:function(e){showTip(e,labels[i],v.toLocaleString('el-GR')+' '+unit)},onpointerleave:hideTip,onblur:hideTip,onclick:function(){hideTip();onPick(i)}},bar));
+  });
+  plot.append(cols);
+  setTimeout(function(){ [].forEach.call(cols.querySelectorAll('.bar'),function(b){ b.style.height=b.dataset.h+'%'; }); },20);
+  return h('div',null,h('div',{class:'chart'},plot),h('div',{class:'xl'},labels.map(function(l){return h('span',null,l)})));
+}
+function hbars(data,total,onPick){
+  var max=data.reduce(function(m,d){return Math.max(m,d[1])},1), wrap=h('div',{class:'hb'});
+  data.forEach(function(d){
+    var pct=total?Math.round(d[1]/total*1000)/10:0, bar=h('span',{class:'hf',style:'width:0%','data-w':(d[1]/max*100)});
+    wrap.append(h('button',{class:'hrow'+(d[2]?' other':''),type:'button',disabled:!!d[2]||!onPick,'aria-label':d[0]+': '+d[1],
+      onpointermove:function(e){showTip(e,d[0],d[1].toLocaleString('el-GR')+' εγγραφές',pct+'% του συνόλου')},onpointerleave:hideTip,onclick:function(){hideTip();onPick&&onPick(d[0])}},
+      h('span',{class:'hl',title:d[0]},d[0]),h('span',{class:'ht'},bar),h('span',{class:'hv'},d[1].toLocaleString('el-GR'))));
+  });
+  setTimeout(function(){ [].forEach.call(wrap.querySelectorAll('.hf'),function(b){ b.style.width=b.dataset.w+'%'; }); },20);
+  return wrap;
+}
+function panel(title,sub,body,cls){ return h('section',{class:'pnl'+(cls?' '+cls:'')},h('h3',null,title),h('p',{class:'ps'},sub),body); }
+function renderInsights(m){
+  if(!archive&&!archErr){ loadArchive(); m.append(h('div',{class:'tiles'},[1,2,3].map(function(){return h('div',{class:'tile skel',style:'height:74px'})})),h('div',{class:'ins-grid'},[1,2].map(function(){return h('div',{class:'pnl skel',style:'height:260px'})}))); return; }
+  var src=insightRows();
+  m.append(periodBar(src,renderMain));
+  var rows=src.filter(inPeriod), total=rows.length;
+  var open=items.filter(function(i){return i.status!=='closed'}), ages=open.map(function(i){return daysSince(i.arrivedAt)}).filter(function(d){return d>=0&&d<4000});
+  var avg=ages.length?Math.round(ages.reduce(function(s,x){return s+x},0)/ages.length):0, oldest=ages.length?Math.max.apply(null,ages):0;
+  m.append(h('div',{class:'tiles'},
+    tile(total.toLocaleString('el-GR'),state.year?'εγγραφές στην περίοδο':'εγγραφές συνολικά'),
+    tile(open.length,'ανοιχτά τώρα'),tile(avg+' ημ.','μέση αναμονή ανοιχτών'),tile(oldest+' ημ.','παλαιότερο ανοιχτό')));
+  if(!total){ m.append(h('div',{class:'panel'},h('h2',null,'Δεν υπάρχουν δεδομένα'),h('p',null,'Καμία εγγραφή δεν ταιριάζει με τα φίλτρα.'),h('button',{class:'btn',type:'button',onclick:resetFilters},'Καθαρισμός φίλτρων'))); return; }
+  var chart, title, sub;
+  if(!state.year||state.year==='none'){
+    var yc={}; rows.forEach(function(r){ var k=yearKey(r); if(k!=='none') yc[k]=(yc[k]||0)+1; });
+    var ys=Object.keys(yc).map(Number); var labels=[], vals=[];
+    if(ys.length){ for(var y=Math.min.apply(null,ys);y<=Math.max.apply(null,ys);y++){ labels.push(String(y)); vals.push(yc[y]||0); } }
+    title='Εγγραφές ανά έτος'; sub='Πάτα ένα έτος για να δεις τους μήνες του.';
+    chart=ys.length?colChart(labels,vals,null,function(i){state.year=labels[i];state.month=0;renderMain();},'εγγραφές'):h('p',{class:'dim'},'Δεν υπάρχουν εγγραφές με έγκυρη ημερομηνία.');
+  } else {
+    var mc=[0,0,0,0,0,0,0,0,0,0,0,0]; rows.forEach(function(r){ var mm=+(r.arrivedAt||'').slice(5,7); if(mm>=1&&mm<=12) mc[mm-1]++; });
+    title='Εγγραφές ανά μήνα, '+state.year; sub='Πάτα έναν μήνα για να τον φιλτράρεις.';
+    chart=colChart(MONTHS,mc,state.month?state.month-1:null,function(i){state.month=(state.month===i+1?0:i+1);renderMain();},'εγγραφές');
+  }
+  var g=h('div',{class:'ins-grid'});
+  g.append(panel(title,sub,chart,'span2'));
+  g.append(panel('Λόγοι επιστροφής','Top 8 + υπόλοιποι. Πάτα για φίλτρο.',hbars(tally(rows,'reason',8),total,function(v){state.reason=v==='—'?'':v;renderAll();})));
+  g.append(panel('Χώρες','Πάτα για φίλτρο.',hbars(tally(rows,'country',8),total,function(v){state.country=v==='—'?'':v;renderAll();})));
+  g.append(panel('Μοντέλα','Τα πιο συχνά μοντέλα στις επιστροφές.',hbars(tally(rows,'model',8),total,null)));
+  m.append(g);
+}
+function tile(n,l){ return h('div',{class:'tile'},h('div',{class:'tn'},n),h('div',{class:'tl'},l)); }
+
 /* ---------- wiring ---------- */
 function fillSelect(sel,first,opts){ sel.append(h('option',{value:''},first)); opts.forEach(function(o){sel.append(h('option',{value:o[0]},o[1]))}); }
 function knownCountries(){ var out=COUNTRIES.slice(), seen={}; COUNTRIES.forEach(function(c){seen[c[0]]=1});
@@ -1080,6 +1420,11 @@ function setView(v){ if(v!==state.view){state.year='';state.month=0;state.archPa
 $('#v-board').addEventListener('click',function(){setView('board')});
 $('#v-list').addEventListener('click',function(){setView('list')});
 $('#v-arch').addEventListener('click',function(){setView('archive')});
+$('#v-ins').addEventListener('click',function(){setView('insights')});
+[].forEach.call(document.querySelectorAll('#bnav [data-v]'),function(b){ b.addEventListener('click',function(){setView(b.dataset.v)}); });
+$('#b-new').addEventListener('click',function(){openForm(null)});
+$('#btn-look').addEventListener('click',function(){toggleLook(this)});
+$('#btn-k').addEventListener('click',openPalette);
 $('#btn-new').addEventListener('click',function(){openForm(null)});
 $('#btn-csv').addEventListener('click',exportCsv);
 $('#main').addEventListener('pointermove',function(e){ var c=e.target.closest&&e.target.closest('.card'); if(!c) return; var b=c.getBoundingClientRect(); c.style.setProperty('--mx',(e.clientX-b.left)+'px'); c.style.setProperty('--my',(e.clientY-b.top)+'px'); });
