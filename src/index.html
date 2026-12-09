@@ -133,6 +133,23 @@ ol.act li:hover,ol.act li:focus-visible{border-color:var(--accent)}
 ol.act li time{font-size:12px;font-variant-numeric:tabular-nums}
 @media (max-width:640px){ol.act li{grid-template-columns:28px 1fr}ol.act li time{grid-column:2}}
 
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+.cal-h{text-align:center;font-size:12px;color:var(--ink-2);padding:4px 0}
+.cal-d{min-height:72px;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:6px;display:flex;flex-direction:column;gap:2px;align-items:flex-start;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.cal-d.empty{border:0;background:none;cursor:default}
+.cal-d:hover{border-color:var(--accent)}
+.cal-d.today .cal-n{color:var(--accent);font-weight:700}
+.cal-d.on{border-color:var(--accent);background:var(--accent-soft)}
+.cal-n{font-size:13px}
+.cal-a,.cal-s{font:11px var(--f-mono);color:var(--ink-2)}
+.cal-d.has .cal-a{color:var(--ink)}
+.cal-day{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.cal-day ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.cal-day li{padding:6px 8px;border-radius:8px;cursor:pointer;font-size:13.5px}
+.cal-day li:hover,.cal-day li:focus-visible{background:var(--surface-2)}
+ol.act li.login{cursor:default}
+@media (max-width:640px){.cal{gap:3px}.cal-d{min-height:54px;padding:4px}.cal-a,.cal-s{font-size:10px}}
+
 .panel{border:1px dashed var(--line);border-radius:12px;padding:28px 20px;display:flex;flex-direction:column;gap:10px;align-items:flex-start;background:var(--surface)}
 .panel h2{font-size:18px;font-weight:600}
 .panel p{margin:0;max-width:60ch;color:var(--ink-2)}
@@ -244,6 +261,7 @@ button.stat{transition:transform .12s,box-shadow .15s,border-color .15s}
 button.stat:hover{transform:translateY(-1px);box-shadow:var(--sh-2);border-color:var(--warn)}
 button.stat:hover span:last-child{text-decoration:none}
 button.stat[aria-pressed="true"]{border-color:var(--warn);background:var(--warn-soft)}
+button.stat.grp[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
 button.stat[aria-pressed="true"] span:last-child{text-decoration:none}
 .stat .n{font-size:24px;letter-spacing:-.02em}
 .toolbar{background:var(--glass);border:1px solid var(--line);border-radius:var(--r-md);padding:8px;box-shadow:var(--sh-1);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
@@ -616,7 +634,8 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.08em}
       <button id="v-list" type="button" aria-pressed="false">Λίστα</button>
       <button id="v-arch" type="button" aria-pressed="false">Αρχείο</button>
       <button id="v-ins" type="button" aria-pressed="false">Insights</button>
-      <button id="v-act" type="button" aria-pressed="false">Δραστηριότητα</button>
+      <button id="v-cal" type="button" aria-pressed="false">Ημερολόγιο</button>
+      <button id="v-act" type="button" aria-pressed="false">Audit</button>
     </div>
   </section>
   <main id="main" aria-live="polite"></main>
@@ -659,7 +678,8 @@ var db=null,user=null,dl=null,uid=null,RO=false;
 var items=[],loaded=false,slow=false,noDb=false,dbErr=null;
 var archive=null,archLoading=false,archErr=false,archC={},archR={};
 var sel={}, navList=[], archNav=[], dragIds=null;
-var state={view:'board',year:'',month:0,q:'',country:'',reason:'',status:'',attention:false,archPage:0,who:''};
+var state={view:'board',year:'',month:0,q:'',country:'',reason:'',status:'',attention:false,archPage:0,who:'',group:'',day:'',calM:''};
+var AUDIT=[];
 try{var sv=localStorage.getItem('returns-desk-view'); if(sv==='list'||sv==='board') state.view=sv;}catch(e){}
 
 /* ---------- helpers ---------- */
@@ -725,6 +745,7 @@ function whoChip(id){ if(!id) return null; return h('span',{class:'who'+(id===ui
 async function resolveNames(){
   if(!user) return;
   var ids=[]; function add(x){ if(x&&!NAMETRY[x]&&ids.indexOf(x)<0) ids.push(x); }
+  AUDIT.forEach(function(a){add(a.by)});
   items.forEach(function(it){ add(it.updatedBy); add(it.createdBy); (it.history||[]).forEach(function(e){add(e.by)}); });
   if(uid) add(uid);
   if(!ids.length) return;
@@ -734,6 +755,21 @@ async function resolveNames(){
     try{ var ps=await user.profiles(ids.slice(i,i+50)); ids.slice(i,i+50).forEach(function(x){ var q=ps&&ps[x]; if(q&&q.name){ NAMES[x]=q.name; got=true; } }); }catch(e){}
   }
   if(got) renderAll();
+}
+
+var LOGGED=false;
+function deviceInfo(){
+  var ua=navigator.userAgent||'', b=/Edg\//.test(ua)?'Edge':/Firefox\//.test(ua)?'Firefox':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'Browser';
+  var o=/Windows/.test(ua)?'Windows':/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iOS':/Mac OS/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'?';
+  var app=location.protocol==='app:'?'Desktop':(/github\.io$/.test(location.hostname)?'Web':'Claude');
+  var tz=''; try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}
+  return app+' · '+b+' / '+o+(tz?' · '+tz:'');
+}
+function logLogin(){
+  if(LOGGED||!db||RO||!uid) return; LOGGED=true;
+  try{ var last=+localStorage.getItem('rd-login-'+uid)||0; if(Date.now()-last<15*60*1000) return; localStorage.setItem('rd-login-'+uid,String(Date.now())); }catch(e){}
+  var id='audit-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  col().doc(id).set({kind:'audit',type:'login',at:nowIso(),by:uid,dev:deviceInfo()}).catch(function(){});
 }
 function hist(text,order){return {at:nowIso(),by:uid||'',o:order||'',t:text}}
 
@@ -746,6 +782,9 @@ function applyFilters(skipPeriod){
     if(state.country&&it.country!==state.country) return false;
     if(state.reason&&it.reason!==state.reason) return false;
     if(state.status&&it.status!==state.status) return false;
+    if(state.group==='open'&&it.status==='closed') return false;
+    if(state.group==='closed'&&it.status!=='closed') return false;
+    if(state.day&&String(it.arrivedAt||'').slice(0,10)!==state.day) return false;
     if(state.attention&&!flagsOf(it).length) return false;
     if(q){ var hay=[it.orderNo,it.serial,it.merchant,it.vat,it.caseRef,it.model,it.box,it.voucher,it.comments,it.other].join(' ').toLowerCase(); if(hay.indexOf(q)<0) return false; }
     return true;
@@ -846,10 +885,10 @@ function renderStats(){
   var open=items.filter(function(i){return i.status!=='closed'}).length;
   var closed=items.length-open, att=items.filter(function(i){return flagsOf(i).length}).length;
   s.append(
-    h('div',{class:'stat'},h('span',{class:'n'},open),h('span',{class:'dim'},'ανοιχτά')),
+    h('button',{class:'stat grp','aria-pressed':state.group==='open'?'true':'false',type:'button',onclick:function(){state.group=state.group==='open'?'':'open';state.attention=false;if(state.view!=='list'&&state.view!=='board')state.view='list';renderAll()}},h('span',{class:'n'},open),h('span',{class:'dim'},'ανοιχτά')),
     h('button',{class:'stat'+(att?' alert':''),type:'button','aria-pressed':state.attention?'true':'false',onclick:function(){state.attention=!state.attention;renderAll()}},
       h('span',{class:'n'},att),h('span',{class:'dim'},'χρειάζονται ενέργεια')),
-    h('div',{class:'stat'},h('span',{class:'n'},closed),h('span',{class:'dim'},'κλειστά'))
+    h('button',{class:'stat grp','aria-pressed':state.group==='closed'?'true':'false',type:'button',onclick:function(){state.group=state.group==='closed'?'':'closed';state.attention=false;if(state.view!=='list'&&state.view!=='board')state.view='list';renderAll()}},h('span',{class:'n'},closed),h('span',{class:'dim'},'κλειστά'))
   );
   countUp();
 }
@@ -859,19 +898,21 @@ function syncToolbar(){
   $('#v-arch').setAttribute('aria-pressed',state.view==='archive'?'true':'false');
   $('#v-ins').setAttribute('aria-pressed',state.view==='insights'?'true':'false');
   $('#v-act').setAttribute('aria-pressed',state.view==='activity'?'true':'false');
+  $('#v-cal').setAttribute('aria-pressed',state.view==='calendar'?'true':'false');
   [].forEach.call(document.querySelectorAll('#bnav [data-v]'),function(b){ if(b.dataset.v===state.view) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
   $('#b-new').hidden=RO||noDb;
   $('#f-status-filter').hidden=state.view!=='list';
   $('#btn-csv').hidden=!((state.view==='list'||state.view==='archive')&&dl);
   $('#btn-new').hidden=RO||noDb;
-  $('#btn-paste').hidden=RO||noDb||state.view==='archive'||state.view==='insights'||state.view==='activity';
-  $('#btn-boxes').hidden=noDb||state.view==='archive'||state.view==='insights'||state.view==='activity';
+  $('#btn-paste').hidden=RO||noDb||state.view==='archive'||state.view==='insights'||state.view==='activity'||state.view==='calendar';
+  $('#btn-boxes').hidden=noDb||state.view==='archive'||state.view==='insights'||state.view==='activity'||state.view==='calendar';
 }
 function renderMain(){
   var m=$('#main'); m.textContent=''; renderBulk();
   if(state.view==='archive'){ renderArchive(m); return; }
   if(state.view==='insights'){ renderInsights(m); return; }
   if(state.view==='activity'){ renderActivity(m); return; }
+  if(state.view==='calendar'){ renderCalendar(m); return; }
   if(noDb){ m.append(h('div',{class:'panel'},h('h2',null,'Η βάση δεν είναι διαθέσιμη εδώ'),h('p',null,'Άνοιξε τη σελίδα μέσα από το Claude, συνδεδεμένος, για να φορτώσουν και να αποθηκεύονται οι καταχωρήσεις.'))); return; }
   if(dbErr){ m.append(h('div',{class:'panel'},h('h2',null,'Η σύνδεση με τη βάση διακόπηκε'),h('p',null,'Ανανέωσε τη σελίδα για να ξαναδοκιμάσεις. Οι αλλαγές που είχαν ήδη αποθηκευτεί δεν χάθηκαν.'))); return; }
   if(!loaded&&!items.length){ m.append(skeletonBoard(),slow?h('p',{class:'dim'},'Η σύνδεση αργεί. Οι καταχωρήσεις θα εμφανιστούν μόλις απαντήσει η βάση.'):null); return; }
@@ -883,6 +924,7 @@ function renderMain(){
   }
   var list=applyFilters();
   archNote(m);
+  if(state.day) m.append(h('div',{class:'inbox-head'},h('span',null,'Ημέρα άφιξης: ',h('strong',null,fmt(state.day))),h('button',{class:'btn small',type:'button',onclick:function(){state.day='';renderAll()}},'× Καθαρισμός'),h('button',{class:'btn small',type:'button',onclick:function(){setView('calendar')}},'Πίσω στο ημερολόγιο')));
   if(state.view==='list'||state.attention) m.append(periodBar(applyFilters(true),renderAll));
   if(!list.length){
     m.append(h('div',{class:'panel'},h('h2',null,'Κανένα αποτέλεσμα'),h('p',null,'Δεν υπάρχει return που να ταιριάζει με τα φίλτρα.'),
@@ -1015,7 +1057,7 @@ function openArchive(r){
   var scrim=$('#scrim'); scrim.textContent=''; scrim.append(sheet); scrim.hidden=false;
 }
 function resetFilters(){
-  state.year='';state.month=0;state.q='';state.country='';state.reason='';state.status='';state.attention=false;
+  state.year='';state.month=0;state.q='';state.country='';state.reason='';state.status='';state.attention=false;state.group='';state.day='';
   $('#q').value='';$('#f-country-filter').value='';$('#f-reason-filter').value='';$('#f-status-filter').value='';renderAll();
 }
 
@@ -1347,7 +1389,7 @@ function openPalette(){
   function actions(){
     var a=[];
     if(!RO&&!noDb){ a.push(['Νέο return','',function(){openForm(null)}],['Επικόλληση από Excel','',openPaste]); }
-    a.push(['Προβολή: Board','',function(){setView('board')}],['Προβολή: Λίστα','',function(){setView('list')}],['Προβολή: Αρχείο','',function(){setView('archive')}],['Προβολή: Insights','',function(){setView('insights')}],['Προβολή: Δραστηριότητα','',function(){setView('activity')}],
+    a.push(['Προβολή: Board','',function(){setView('board')}],['Προβολή: Λίστα','',function(){setView('list')}],['Προβολή: Αρχείο','',function(){setView('archive')}],['Προβολή: Insights','',function(){setView('insights')}],['Προβολή: Ημερολόγιο','',function(){setView('calendar')}],['Προβολή: Audit log','',function(){setView('activity')}],
       ['Χρειάζονται ενέργεια','',function(){state.attention=true;state.view=state.view==='board'?'list':state.view;renderAll();}],
       ['Θέμα: Φωτεινό','',function(){PREF.theme='light';applyPref(true)}],['Θέμα: Σκοτεινό','',function(){PREF.theme='dark';applyPref(true)}],['Θέμα: Αυτόματο','',function(){PREF.theme='auto';applyPref(true)}],
       ['Πυκνότητα: Compact','',function(){PREF.density='compact';applyPref(true)}],['Πυκνότητα: Άνετη','',function(){PREF.density='comfortable';applyPref(true)}]);
@@ -1434,26 +1476,69 @@ function hbars(data,total,onPick){
 }
 function panel(title,sub,body,cls){ return h('section',{class:'pnl'+(cls?' '+cls:'')},h('h3',null,title),h('p',{class:'ps'},sub),body); }
 
+
+function pad2(n){return (n<10?'0':'')+n}
+function renderCalendar(m){
+  var now=new Date(), todayS=now.getFullYear()+'-'+pad2(now.getMonth()+1)+'-'+pad2(now.getDate());
+  if(!state.calM) state.calM=todayS.slice(0,7);
+  var y=+state.calM.slice(0,4), mo=+state.calM.slice(5,7)-1;
+  var arr={}, shp={};
+  items.forEach(function(it){ var a=String(it.arrivedAt||'').slice(0,10), b=String(it.shippedAt||'').slice(0,10); if(a) (arr[a]=arr[a]||[]).push(it); if(b) (shp[b]=shp[b]||[]).push(it); });
+  function go(d){ var t=new Date(y,mo+d,1); state.calM=t.getFullYear()+'-'+pad2(t.getMonth()+1); state.day=''; renderMain(); }
+  var title=new Date(y,mo,1).toLocaleDateString('el-GR',{month:'long',year:'numeric'});
+  m.append(h('div',{class:'inbox-head'},h('h2',null,title),h('span',{class:'dim'},'● άφιξη · ▲ αποστολή. Κλικ σε μέρα για τις γραμμές της.'),h('span',{class:'spacer'}),
+    h('button',{class:'btn small',type:'button',onclick:function(){go(-1)}},'‹'),
+    h('button',{class:'btn small',type:'button',onclick:function(){state.calM=todayS.slice(0,7);state.day=todayS;renderMain()}},'Σήμερα'),
+    h('button',{class:'btn small',type:'button',onclick:function(){go(1)}},'›')));
+  var grid=h('div',{class:'cal'});
+  ['Δε','Τρ','Τε','Πε','Πα','Σα','Κυ'].forEach(function(d){grid.append(h('div',{class:'cal-h'},d))});
+  var first=new Date(y,mo,1), lead=(first.getDay()+6)%7, dim=new Date(y,mo+1,0).getDate();
+  for(var i=0;i<lead;i++) grid.append(h('div',{class:'cal-d empty'}));
+  for(var d=1;d<=dim;d++){ (function(d){
+    var ds=y+'-'+pad2(mo+1)+'-'+pad2(d), na=(arr[ds]||[]).length, ns=(shp[ds]||[]).length;
+    grid.append(h('button',{type:'button',class:'cal-d'+(ds===todayS?' today':'')+(state.day===ds?' on':'')+((na||ns)?' has':''),'aria-pressed':state.day===ds?'true':'false',
+      onclick:function(){state.day=state.day===ds?'':ds;renderMain()}},
+      h('span',{class:'cal-n'},d),na?h('span',{class:'cal-a'},'● '+na):null,ns?h('span',{class:'cal-s'},'▲ '+ns):null));
+  })(d); }
+  m.append(grid);
+  if(state.day&&state.day.slice(0,7)===state.calM){
+    var A=arr[state.day]||[], S=shp[state.day]||[];
+    var box=h('div',{class:'cal-day'},h('h3',null,fmt(state.day)));
+    function sec(t,list){ if(!list.length) return; box.append(h('div',{class:'dim'},t+' ('+list.length+')'),h('ul',null,list.map(function(it){
+      return h('li',{tabindex:'0',onclick:function(){navList=list.map(function(x){return x.id});openForm(it.id)},onkeydown:function(k){if(k.key==='Enter'){navList=list.map(function(x){return x.id});openForm(it.id)}}},
+        h('strong',null,it.model||'—'),' · ',h('span',{class:'mono'},it.serial||'—'),' · ',h('span',{class:'mono dim'},it.orderNo||''),' ',h('span',{class:'chip'},ST[it.status]?ST[it.status].short:it.status));
+    }))); }
+    sec('Αφίξεις',A); sec('Αποστολές',S);
+    if(!A.length&&!S.length) box.append(h('p',{class:'dim'},'Καμία κίνηση αυτή τη μέρα.'));
+    if(A.length) box.append(h('button',{class:'btn small',type:'button',onclick:function(){state.view='list';state.year='';state.month=0;renderAll()}},'Άνοιγμα αφίξεων στη Λίστα'));
+    m.append(box);
+  }
+}
 function renderActivity(m){
   var ev=[], who={};
-  items.forEach(function(it){ (it.history||[]).forEach(function(e){ ev.push({at:e.at||'',by:e.by||'',t:e.t||'',o:e.o||it.orderNo||'',it:it}); who[e.by||'']=(who[e.by||'']||0)+1; }); });
+  items.forEach(function(it){ (it.history||[]).forEach(function(e){ ev.push({k:'chg',at:e.at||'',by:e.by||'',t:e.t||'',o:e.o||it.orderNo||'',it:it}); who[e.by||'']=(who[e.by||'']||0)+1; }); });
+  AUDIT.forEach(function(a){ ev.push({k:'login',at:a.at||'',by:a.by||'',t:'Σύνδεση',dev:a.dev||''}); who[a.by||'']=(who[a.by||'']||0)+1; });
   ev.sort(function(a,b){return a.at<b.at?1:a.at>b.at?-1:0});
   var ppl=Object.keys(who).sort(function(a,b){return who[b]-who[a]});
   var sel=h('select',{'aria-label':'Άτομο',onchange:function(){state.who=this.value;renderMain()}},h('option',{value:''},'Όλοι'),
     ppl.map(function(id){return h('option',{value:id,selected:state.who===id},nameOf(id)+' ('+who[id]+')')}));
-  var shown=ev.filter(function(e){return !state.who||e.by===state.who});
-  m.append(h('div',{class:'inbox-head'},h('h2',null,'Δραστηριότητα'),h('span',{class:'dim'},'Ποιος άλλαξε τι, με σειρά πιο πρόσφατου'),h('span',{class:'spacer'}),sel));
-  if(!shown.length){ m.append(h('div',{class:'panel'},h('h2',null,'Καμία δραστηριότητα ακόμα'),h('p',null,'Οι αλλαγές θα εμφανίζονται εδώ με το όνομα του καθενός.'))); return; }
+  var kinds=h('select',{'aria-label':'Είδος',onchange:function(){state.akind=this.value;renderMain()}},
+    [['','Όλα'],['login','Συνδέσεις'],['chg','Αλλαγές']].map(function(o){return h('option',{value:o[0],selected:(state.akind||'')===o[0]},o[1])}));
+  var shown=ev.filter(function(e){return (!state.who||e.by===state.who)&&(!state.akind||e.k===state.akind)});
+  m.append(h('div',{class:'inbox-head'},h('h2',null,'Audit log'),h('span',{class:'dim'},'Συνδέσεις και αλλαγές: ποιος, πότε, από πού'),h('span',{class:'spacer'}),kinds,sel));
+  if(!shown.length){ m.append(h('div',{class:'panel'},h('h2',null,'Καμία δραστηριότητα ακόμα'),h('p',null,'Οι συνδέσεις και οι αλλαγές θα εμφανίζονται εδώ με το όνομα του καθενός.'))); return; }
   var ol=h('ol',{class:'act'});
-  shown.slice(0,200).forEach(function(e){
-    ol.append(h('li',{tabindex:'0',onclick:function(){navList=[e.it.id];openForm(e.it.id)},onkeydown:function(k){if(k.key==='Enter'){navList=[e.it.id];openForm(e.it.id)}}},
+  shown.slice(0,300).forEach(function(e){
+    var isL=e.k==='login';
+    ol.append(h('li',isL?{class:'login'}:{tabindex:'0',onclick:function(){navList=[e.it.id];openForm(e.it.id)},onkeydown:function(k){if(k.key==='Enter'){navList=[e.it.id];openForm(e.it.id)}}},
       whoChip(e.by)||h('span',{class:'who sys'},'⚙'),
-      h('div',null,h('div',null,h('strong',null,nameOf(e.by)),' · ',e.t),
-        h('div',{class:'dim mono'},(e.it.model||'—')+' · '+(e.it.serial||'—')+' · '+(e.o||'—'))),
+      h('div',null,h('div',null,h('strong',null,nameOf(e.by)),' · ',isL?h('span',{class:'chip'},'Σύνδεση'):e.t),
+        h('div',{class:'dim mono'},isL?e.dev:((e.it.model||'—')+' · '+(e.it.serial||'—')+' · '+(e.o||'—')))),
       h('time',{class:'dim'},fmtDT(e.at))));
   });
   m.append(ol);
-  if(shown.length>200) m.append(h('p',{class:'dim'},'Εμφανίζονται οι 200 πιο πρόσφατες από '+shown.length+'.'));
+  if(shown.length>300) m.append(h('p',{class:'dim'},'Εμφανίζονται οι 300 πιο πρόσφατες από '+shown.length+'.'));
+  m.append(h('p',{class:'dim'},'Η τοποθεσία δεν είναι διαθέσιμη. Καταγράφεται η συσκευή και ο browser. Ιστορικό αλλαγών: τελευταίες 80 ανά γραμμή.'));
 }
 function renderInsights(m){
   if(!archive&&!archErr){ loadArchive(); m.append(h('div',{class:'tiles'},[1,2,3].map(function(){return h('div',{class:'tile skel',style:'height:74px'})})),h('div',{class:'ins-grid'},[1,2].map(function(){return h('div',{class:'pnl skel',style:'height:260px'})}))); return; }
@@ -1613,12 +1698,13 @@ $('#q').addEventListener('input',function(){state.q=this.value;state.archPage=0;
 $('#f-country-filter').addEventListener('change',function(){state.country=this.value;state.archPage=0;renderMain()});
 $('#f-reason-filter').addEventListener('change',function(){state.reason=this.value;state.archPage=0;renderMain()});
 $('#f-status-filter').addEventListener('change',function(){state.status=this.value;renderMain()});
-function setView(v){ if(v!==state.view){state.year='';state.month=0;state.archPage=0;} state.view=v; if(v!=='archive'){ try{localStorage.setItem('returns-desk-view',v)}catch(e){} } if(v==='board'){state.status='';$('#f-status-filter').value='';} renderAll(); }
+function setView(v){ if(v!==state.view){state.year='';state.month=0;state.archPage=0; if(v!=='list'&&v!=='calendar') state.day='';} state.view=v; if(v!=='archive'){ try{localStorage.setItem('returns-desk-view',v)}catch(e){} } if(v==='board'){state.status='';$('#f-status-filter').value='';} renderAll(); }
 $('#v-board').addEventListener('click',function(){setView('board')});
 $('#v-list').addEventListener('click',function(){setView('list')});
 $('#v-arch').addEventListener('click',function(){setView('archive')});
 $('#v-ins').addEventListener('click',function(){setView('insights')});
 $('#v-act').addEventListener('click',function(){setView('activity')});
+$('#v-cal').addEventListener('click',function(){setView('calendar')});
 [].forEach.call(document.querySelectorAll('#bnav [data-v]'),function(b){ b.addEventListener('click',function(){setView(b.dataset.v)}); });
 $('#b-new').addEventListener('click',function(){openForm(null)});
 $('#btn-look').addEventListener('click',function(){toggleLook(this)});
@@ -1643,8 +1729,9 @@ renderAll();
   try{ if(user){ uid=await user.id(); resolveNames(); var cw=await user.can('data.write'); RO=(cw===false); } }catch(e){}
   var timer=setTimeout(function(){ if(!loaded){slow=true;renderMain();} },10000);
   col().onSnapshot(function(snap){
-    items=snap.docs.map(function(d){ return Object.assign({id:d.id},d.data()); });
-    if(!snap.metadata.fromCache){ loaded=true; clearTimeout(timer); }
+    var all=snap.docs.map(function(d){ return Object.assign({id:d.id},d.data()); });
+    items=all.filter(function(x){return x.kind!=='audit'}); AUDIT=all.filter(function(x){return x.kind==='audit'});
+    if(!snap.metadata.fromCache){ loaded=true; clearTimeout(timer); logLogin(); }
     renderAll(); resolveNames();
   },function(e){ clearTimeout(timer); if(e&&e.code!=='unavailable'){ dbErr=e; } renderAll(); });
 })();
