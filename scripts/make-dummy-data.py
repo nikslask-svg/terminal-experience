@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generates fictional demo data for Returns Desk (no real customers).
-Writes seed/returns-seed.json (live rows) and src/archive.json (read-only archive).
+Writes seed/returns-seed.json + src/archive.json (desktop app) and docs/seed.json + docs/archive.json (web version).
 Usage: python3 scripts/make-dummy-data.py"""
 import json, random, datetime as dt, os
 random.seed(2026)
@@ -46,4 +46,7 @@ arch.sort(key=lambda r: r[1], reverse=True)
 os.makedirs(os.path.join(ROOT, 'seed'), exist_ok=True)
 json.dump({'docs': docs}, open(os.path.join(ROOT, 'seed', 'returns-seed.json'), 'w'), ensure_ascii=False)
 json.dump(arch, open(os.path.join(ROOT, 'src', 'archive.json'), 'w'), ensure_ascii=False)
+os.makedirs(os.path.join(ROOT, 'docs'), exist_ok=True)
+json.dump(docs, open(os.path.join(ROOT, 'docs', 'seed.json'), 'w'), ensure_ascii=False)
+json.dump(arch, open(os.path.join(ROOT, 'docs', 'archive.json'), 'w'), ensure_ascii=False)
 print(len(docs), 'live rows,', len(arch), 'archive rows')
