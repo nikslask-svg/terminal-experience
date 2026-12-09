@@ -2,6 +2,7 @@
    Data stays in the browser of each user (not shared). Backup/restore links at the bottom. */
 (function () {
   'use strict';
+  if (window.claude) return; /* shared mode (Supabase) is active */
   var KEY = 'returns-desk-docs-v1', cache = null, subs = [], ready = null;
   function save() { try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch (e) { alert('Δεν υπάρχει χώρος αποθήκευσης στον browser. Κάνε Backup και καθάρισε δεδομένα.'); throw e; } }
   function snap() {
