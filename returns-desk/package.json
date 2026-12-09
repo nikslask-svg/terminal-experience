@@ -1,0 +1,42 @@
+{
+  "name": "returns-desk",
+  "productName": "Returns Desk",
+  "version": "1.0.0",
+  "description": "Returns Desk: \u03c0\u03b1\u03c1\u03b1\u03ba\u03bf\u03bb\u03bf\u03cd\u03b8\u03b7\u03c3\u03b7 \u03b5\u03c0\u03b9\u03c3\u03c4\u03c1\u03bf\u03c6\u03ce\u03bd terminals",
+  "main": "main.js",
+  "author": "Operations",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win zip",
+    "dist:mac": "electron-builder --mac dmg",
+    "dist:linux": "electron-builder --linux AppImage"
+  },
+  "build": {
+    "appId": "com.operations.returnsdesk",
+    "productName": "Returns Desk",
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "seed/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "zip"
+      ],
+      "signAndEditExecutable": false
+    },
+    "mac": {
+      "category": "public.app-category.business"
+    },
+    "directories": {
+      "output": "dist"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  }
+}
