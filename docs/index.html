@@ -498,6 +498,28 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.08em}
   .chart .plot{height:170px}
   .hrow{grid-template-columns:minmax(70px,120px) 1fr 44px}
 }
+/* toast action, packing */
+.scrim{z-index:65}
+.toast{display:flex;gap:14px;align-items:center}
+.toast-act{background:none;border:1px solid color-mix(in srgb,currentColor 45%,transparent);color:inherit;border-radius:8px;padding:3px 12px;cursor:pointer;font:inherit;font-weight:600;white-space:nowrap}
+.toast-act:hover{background:color-mix(in srgb,currentColor 14%,transparent)}
+.chk{display:flex;gap:8px;align-items:center;min-height:38px;cursor:pointer}
+.chk input{width:17px;height:17px;accent-color:var(--accent)}
+.pk-table td,.pk-table th{padding:7px 12px}
+.pk-table{min-width:560px}
+.boxrow{cursor:default}
+#printarea{display:none}
+@media print{
+  .aurora,.grid-fx,.bg{display:none!important}
+  body.printing{background:#fff!important;color:#000!important;padding:0!important}
+  body.printing>*:not(#printarea){display:none!important}
+  body.printing #printarea{display:block;font:11pt system-ui,sans-serif;color:#000}
+  #printarea h1{font-size:18pt;margin:0 0 4px}
+  #printarea p{margin:0 0 12px;color:#333}
+  #printarea table{width:100%;border-collapse:collapse}
+  #printarea th,#printarea td{border:1px solid #555;padding:5px 8px;text-align:left;font-size:10.5pt}
+  #printarea th{background:#eee}
+}
 </style>
 
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -575,6 +597,7 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.08em}
     <select id="f-country-filter" class="ctl" aria-label="Χώρα"></select>
     <select id="f-reason-filter" class="ctl" aria-label="Λόγος"></select>
     <select id="f-status-filter" class="ctl" aria-label="Status" hidden></select>
+    <button id="btn-boxes" class="btn" type="button" hidden>Boxes</button>
     <button id="btn-paste" class="btn" type="button" hidden>Επικόλληση από Excel</button>
     <button id="btn-csv" class="btn" type="button" hidden>Εξαγωγή CSV</button>
     <div class="seg" role="group" aria-label="Προβολή">
@@ -662,9 +685,17 @@ function flagsOf(it){
 }
 function nextOf(k){ var i=STATUSES.findIndex(function(s){return s.k===k}); return i>=0&&i<STATUSES.length-1?STATUSES[i+1].k:null; }
 function byArrival(a,b){ return (a.arrivedAt||'').localeCompare(b.arrivedAt||'') || (a.createdAt||'').localeCompare(b.createdAt||''); }
-function toast(msg,isErr){
-  var t=$('#toast'); t.textContent=msg; t.className='toast'+(isErr?' err':''); t.hidden=false;
-  clearTimeout(toast._t); toast._t=setTimeout(function(){t.hidden=true},isErr?6000:2800);
+function toast(msg,isErr,act){
+  var t=$('#toast'); t.textContent=''; t.append(document.createTextNode(msg));
+  if(act) t.append(h('button',{class:'toast-act',type:'button',onclick:function(){t.hidden=true;clearTimeout(toast._t);act.fn();}},act.label));
+  t.className='toast'+(isErr?' err':''); t.hidden=false;
+  clearTimeout(toast._t); toast._t=setTimeout(function(){t.hidden=true},act?8000:(isErr?6000:2800));
+}
+function snapOf(it){ return {status:it.status,updatedAt:it.updatedAt||'',history:(it.history||[]).slice(),box:it.box||''}; }
+function undoAct(prev){
+  return {label:'Αναίρεση',fn:function(){
+    (async function(){ try{ for(var id in prev){ await col().doc(id).update(prev[id]); } toast('Η ενέργεια αναιρέθηκε'); }catch(e){ toast(errText(e),true); } })();
+  }};
 }
 function errText(e){
   var c=e&&e.code;
@@ -693,7 +724,8 @@ function applyFilters(skipPeriod){
 function advance(it,next){
   if(!db||RO) return;
   var rec={status:next,updatedAt:nowIso(),history:(it.history||[]).concat(hist('Status: '+ST[it.status].short+' → '+ST[next].short,it.orderNo)).slice(-80)};
-  col().doc(it.id).update(rec).then(function(){toast('Μετακινήθηκε σε «'+ST[next].short+'»')},function(e){toast(errText(e),true)});
+  var prev={}; prev[it.id]=snapOf(it);
+  col().doc(it.id).update(rec).then(function(){toast('Μετακινήθηκε σε «'+ST[next].short+'»',false,undoAct(prev))},function(e){toast(errText(e),true)});
 }
 
 /* ---------- rendering ---------- */
@@ -706,15 +738,16 @@ function renderBulk(){
   b.hidden=false; b.textContent='';
   b.append(h('strong',null,ids.length+' επιλεγμένα'),
     h('button',{class:'btn primary',type:'button',disabled:!movable.length,onclick:function(){bulkAdvance(movable,this)}},'→ Επόμενο status ('+movable.length+')'),
+    h('button',{class:'btn',type:'button',onclick:function(){openPacking(ids)}},'Packing list'),
     h('button',{class:'btn clear',type:'button',onclick:function(){sel={};renderMain();renderBulk();}},'Καθαρισμός'));
 }
 function bulkAdvance(list,btn){
-  btn.disabled=true;
+  btn.disabled=true; var prev={}; list.forEach(function(i){prev[i.id]=snapOf(i)});
   (async function(){
     try{
       for(var i=0;i<list.length;i++){ var it=list[i], nx=nextOf(it.status);
         await col().doc(it.id).update({status:nx,updatedAt:nowIso(),history:(it.history||[]).concat(hist('Status: '+ST[it.status].short+' → '+ST[nx].short,it.orderNo)).slice(-80)}); }
-      toast('Μετακινήθηκαν '+list.length+' γραμμές'); sel={}; renderMain(); renderBulk();
+      toast('Μετακινήθηκαν '+list.length+' γραμμές',false,undoAct(prev)); sel={}; renderMain(); renderBulk();
     }catch(e){ toast(errText(e),true); btn.disabled=false; }
   })();
 }
@@ -801,6 +834,7 @@ function syncToolbar(){
   $('#btn-csv').hidden=!((state.view==='list'||state.view==='archive')&&dl);
   $('#btn-new').hidden=RO||noDb;
   $('#btn-paste').hidden=RO||noDb||state.view==='archive'||state.view==='insights';
+  $('#btn-boxes').hidden=noDb||state.view==='archive'||state.view==='insights';
 }
 function renderMain(){
   var m=$('#main'); m.textContent=''; renderBulk();
@@ -1015,7 +1049,8 @@ function openForm(id){
     delBtn=h('button',{class:'btn danger',type:'button',onclick:function(){
       if(!this.dataset.armed){ this.dataset.armed='1'; this.classList.add('confirm'); this.textContent='Επιβεβαίωση διαγραφής'; return; }
       var b=this; b.disabled=true;
-      col().doc(it.id).delete().then(function(){toast('Η γραμμή διαγράφηκε');closeSheet()},function(e){b.disabled=false;toast(errText(e),true)});
+      var copy=JSON.parse(JSON.stringify(it)); delete copy.id;
+      col().doc(it.id).delete().then(function(){toast('Η γραμμή διαγράφηκε',false,{label:'Αναίρεση',fn:function(){ col().doc(it.id).set(copy).then(function(){toast('Η γραμμή επανήλθε')},function(e){toast(errText(e),true)}); }});closeSheet()},function(e){b.disabled=false;toast(errText(e),true)});
     }},'Διαγραφή');
   }
   var histBox=null;
@@ -1215,11 +1250,12 @@ function moveTo(ids,key){
   if(!db||RO) return;
   var list=ids.map(function(id){return items.find(function(i){return i.id===id})}).filter(function(i){return i&&i.status!==key});
   if(!list.length) return;
+  var prev={}; list.forEach(function(i){prev[i.id]=snapOf(i)});
   (async function(){
     try{
       for(var i=0;i<list.length;i++){ var it=list[i];
         await col().doc(it.id).update({status:key,updatedAt:nowIso(),history:(it.history||[]).concat(hist('Status: '+ST[it.status].short+' → '+ST[key].short,it.orderNo)).slice(-80)}); }
-      toast(list.length===1?'Μετακινήθηκε σε «'+ST[key].short+'»':'Μετακινήθηκαν '+list.length+' γραμμές σε «'+ST[key].short+'»');
+      toast(list.length===1?'Μετακινήθηκε σε «'+ST[key].short+'»':'Μετακινήθηκαν '+list.length+' γραμμές σε «'+ST[key].short+'»',false,undoAct(prev));
       sel={}; renderBulk();
     }catch(e){ toast(errText(e),true); }
   })();
@@ -1281,6 +1317,7 @@ function openPalette(){
       ['Χρειάζονται ενέργεια','',function(){state.attention=true;state.view=state.view==='board'?'list':state.view;renderAll();}],
       ['Θέμα: Φωτεινό','',function(){PREF.theme='light';applyPref(true)}],['Θέμα: Σκοτεινό','',function(){PREF.theme='dark';applyPref(true)}],['Θέμα: Αυτόματο','',function(){PREF.theme='auto';applyPref(true)}],
       ['Πυκνότητα: Compact','',function(){PREF.density='compact';applyPref(true)}],['Πυκνότητα: Άνετη','',function(){PREF.density='comfortable';applyPref(true)}]);
+    a.push(['Boxes και packing list','',openBoxes]);
     if(dl) a.push(['Εξαγωγή CSV','',exportCsv]);
     return a;
   }
@@ -1394,6 +1431,111 @@ function renderInsights(m){
 }
 function tile(n,l){ return h('div',{class:'tile'},h('div',{class:'tn'},n),h('div',{class:'tl'},l)); }
 
+/* ---------- boxes and packing lists ---------- */
+function romanVal(s){
+  var m={I:1,V:5,X:10,L:50,C:100}, t=0;
+  for(var i=0;i<s.length;i++){ var a=m[s[i]], b=m[s[i+1]]||0; if(!a) return 0; t+=a<b?-a:a; }
+  return toRoman(t)===s?t:0;
+}
+function toRoman(n){
+  var map=[[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']], out='';
+  map.forEach(function(p){ while(n>=p[0]){ out+=p[1]; n-=p[0]; } }); return out;
+}
+function nextBox(){
+  var best=null; items.forEach(function(i){ if(clean(i.box)&&(!best||(i.updatedAt||'')>(best.updatedAt||''))) best=i; });
+  var b=best?clean(best.box).toUpperCase():'';
+  if(/^\d+$/.test(b)) return String(+b+1);
+  if(/^[IVXLC]+$/.test(b)&&romanVal(b)>0) return toRoman(romanVal(b)+1);
+  return '1';
+}
+function sortPack(list){ return list.slice().sort(function(a,b){ return (a.model||'').localeCompare(b.model||'')||(a.serial||'').localeCompare(b.serial||''); }); }
+function packRows(list){ return sortPack(list).map(function(it){ return [it.serial,it.model,it.orderNo,it.merchant,it.country,it.reason]; }); }
+function packCsv(list,box){
+  if(!dl) return;
+  function q(x){ x=String(x==null?'':x); return /[",\n\r;]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x; }
+  var lines=[['Box','Serial Number','Model','Order Number','Merchant','Country','Return reason','Case','Reset/Detach'].map(q).join(',')];
+  sortPack(list).forEach(function(it){ lines.push([box,it.serial,it.model,it.orderNo,it.merchant,it.country,it.reason,it.caseRef,it.resetDetach].map(q).join(',')); });
+  dl.save({filename:'packing-list-box-'+String(box).replace(/[^A-Za-z0-9_-]/g,'')+'-'+today()+'.csv',data:'﻿'+lines.join('\r\n')}).then(function(){},function(e){ if(e&&e.code!=='declined') toast('Η εξαγωγή δεν ολοκληρώθηκε.',true); });
+}
+function packPrint(list,box){
+  var heads=['#','Serial number','Μοντέλο','Order','Επωνυμία','Χώρα','Λόγος'], tb=h('tbody');
+  packRows(list).forEach(function(r,i){ tb.append(h('tr',null,h('td',null,i+1),r.map(function(x){return h('td',null,x||'')}))); });
+  var area=h('div',{id:'printarea'},h('h1',null,'Packing list · Box '+box),h('p',null,fmt(today())+' · '+list.length+' τεμάχια'),
+    h('table',null,h('thead',null,h('tr',null,heads.map(function(x){return h('th',null,x)}))),tb));
+  document.body.append(area); document.body.classList.add('printing');
+  var done=function(){ document.body.classList.remove('printing'); area.remove(); window.removeEventListener('afterprint',done); };
+  window.addEventListener('afterprint',done); setTimeout(done,60000);
+  try{ window.print(); }catch(e){ done(); toast('Η εκτύπωση δεν είναι διαθέσιμη εδώ. Χρησιμοποίησε το CSV.',true); }
+}
+function applyBox(list,box,markSent,done){
+  var prev={}; list.forEach(function(i){prev[i.id]=snapOf(i)});
+  (async function(){
+    try{
+      for(var i=0;i<list.length;i++){ var it=list[i], ns=it.status;
+        if(markSent&&it.status!=='closed') ns='sent'; else if(it.status==='arrived'||it.status==='reset') ns='boxed';
+        var note='Box: '+(it.box||'—')+' → '+box+(ns!==it.status?' · Status: '+ST[it.status].short+' → '+ST[ns].short:'');
+        await col().doc(it.id).update({box:box,status:ns,updatedAt:nowIso(),history:(it.history||[]).concat(hist(note,it.orderNo)).slice(-80)}); }
+      toast('Box '+box+': '+list.length+(list.length===1?' γραμμή':' γραμμές'),false,undoAct(prev)); sel={}; renderBulk(); if(done) done();
+    }catch(e){ toast(errText(e),true); }
+  })();
+}
+function openPacking(ids,fixedBox){
+  lastFocus=document.activeElement;
+  var all=ids.map(function(id){return items.find(function(i){return i.id===id})}).filter(Boolean);
+  var list=all.filter(function(i){return i.status!=='closed'});
+  if(!list.length){ toast('Δεν υπάρχουν ανοιχτές γραμμές στην επιλογή.',true); return; }
+  var boxIn=text('pk-box',fixedBox||nextBox(),{class:'ctl mono',placeholder:'π.χ. XIX ή 12'});
+  var mark=h('input',{type:'checkbox',id:'pk-sent',disabled:RO}), hint=h('small',{class:'hint'});
+  var err=h('div',{class:'form-error',role:'alert',hidden:true});
+  function upd(){
+    var b=clean(boxIn.value).toLowerCase(); var ids2={}; list.forEach(function(i){ids2[i.id]=1});
+    var n=b?items.filter(function(i){return !ids2[i.id]&&clean(i.box).toLowerCase()===b&&i.status!=='closed'}).length:0;
+    hint.textContent=n?'Το box '+clean(boxIn.value)+' έχει ήδη '+n+' άλλες ανοιχτές γραμμές.':'Προτείνεται ο επόμενος αριθμός από το τελευταίο box που χρησιμοποιήθηκε.';
+  }
+  boxIn.addEventListener('input',upd); upd();
+  var tb=h('tbody'); sortPack(list).forEach(function(it,i){ tb.append(h('tr',null,h('td',null,i+1),h('td',{class:'mono'},it.serial||''),h('td',null,it.model||''),h('td',{class:'mono'},it.orderNo||''),h('td',null,it.merchant||''),h('td',null,it.country||''),h('td',null,it.reason||''))); });
+  var applyBtn=h('button',{class:'btn primary',type:'button',disabled:RO,onclick:function(){
+    var box=clean(boxIn.value); if(!box){ err.textContent='Γράψε αριθμό box.'; err.hidden=false; boxIn.focus(); return; }
+    applyBtn.disabled=true; applyBox(list,box,mark.checked,closeSheet);
+  }},'Εφαρμογή box στις γραμμές');
+  var sheet=h('div',{class:'sheet wide',role:'dialog','aria-modal':'true','aria-labelledby':'sheet-title'},
+    h('div',{class:'sheet-head'},h('div',null,h('h2',{id:'sheet-title'},'Packing list'),h('div',{class:'dim'},list.length+(list.length===1?' τεμάχιο':' τεμάχια')+(all.length>list.length?' (παραλείφθηκαν '+(all.length-list.length)+' κλειστά)':''))),
+      h('button',{class:'x',type:'button','aria-label':'Κλείσιμο',onclick:closeSheet},'×')),
+    err,
+    h('div',{class:'grid'},fld('pk-box','Box number',boxIn,{req:true}),fld('pk-sent','Στάλθηκε',h('label',{class:'chk'},mark,'Σήμανση ως «Στάλθηκε στη Smartec»'))),
+    hint,
+    h('div',{class:'tablewrap'},h('table',{class:'pk-table'},h('thead',null,h('tr',null,['#','Serial number','Μοντέλο','Order','Επωνυμία','Χώρα','Λόγος'].map(function(x){return h('th',null,x)}))),tb)),
+    h('div',{class:'actions'},applyBtn,
+      dl?h('button',{class:'btn',type:'button',onclick:function(){packCsv(list,clean(boxIn.value)||'—')}},'Λήψη CSV'):null,
+      h('button',{class:'btn',type:'button',onclick:function(){packPrint(list,clean(boxIn.value)||'—')}},'Εκτύπωση'),
+      h('span',{class:'spacer'}),h('button',{class:'btn',type:'button',onclick:closeSheet},'Κλείσιμο')));
+  var scrim=$('#scrim'); scrim.textContent=''; scrim.append(sheet); scrim.hidden=false; boxIn.focus(); boxIn.select();
+}
+function openBoxes(){
+  lastFocus=document.activeElement;
+  var groups={}; items.forEach(function(i){ var b=clean(i.box); if(b&&i.status!=='closed'){ (groups[b]=groups[b]||[]).push(i); } });
+  var keys=Object.keys(groups).sort(function(a,b){ return b.localeCompare(a,undefined,{numeric:true}); });
+  var body;
+  if(!keys.length) body=h('div',{class:'panel'},h('h2',null,'Δεν υπάρχουν ανοιχτά box'),h('p',null,'Επίλεξε κάρτες στο board (checkbox στη γωνία τους) και πάτα «Packing list» για να φτιάξεις το πρώτο box.'));
+  else {
+    var tb=h('tbody');
+    keys.forEach(function(b){
+      var g=groups[b], cnt={}; g.forEach(function(i){cnt[i.status]=(cnt[i.status]||0)+1});
+      var mix=STATUSES.filter(function(s){return cnt[s.k]}).map(function(s){return cnt[s.k]+' '+s.short}).join(' · ');
+      var unsent=g.filter(function(i){return i.status!=='sent'});
+      tb.append(h('tr',{class:'boxrow'},h('td',{class:'mono'},b),h('td',null,g.length),h('td',null,mix),
+        h('td',null,h('div',{class:'actions',style:'margin:0'},
+          h('button',{class:'btn small',type:'button',onclick:function(){openPacking(g.map(function(i){return i.id}),b)}},'Packing list'),
+          (!RO&&unsent.length)?h('button',{class:'btn small',type:'button',onclick:function(){ applyBox(unsent,b,true,openBoxes); }},'Όλα → Στάλθηκε'):null))));
+    });
+    body=h('div',{class:'tablewrap'},h('table',{class:'pk-table'},h('thead',null,h('tr',null,['Box','Τεμάχια','Status','Ενέργειες'].map(function(x){return h('th',null,x)}))),tb));
+  }
+  var sheet=h('div',{class:'sheet wide',role:'dialog','aria-modal':'true','aria-labelledby':'sheet-title'},
+    h('div',{class:'sheet-head'},h('div',null,h('h2',{id:'sheet-title'},'Boxes'),h('div',{class:'dim'},'Ανοιχτά box και packing lists')),h('button',{class:'x',type:'button','aria-label':'Κλείσιμο',onclick:closeSheet},'×')),
+    body,h('div',{class:'actions'},h('button',{class:'btn',type:'button',onclick:closeSheet},'Κλείσιμο')));
+  var scrim=$('#scrim'); scrim.textContent=''; scrim.append(sheet); scrim.hidden=false;
+}
+
 /* ---------- wiring ---------- */
 function fillSelect(sel,first,opts){ sel.append(h('option',{value:''},first)); opts.forEach(function(o){sel.append(h('option',{value:o[0]},o[1]))}); }
 function knownCountries(){ var out=COUNTRIES.slice(), seen={}; COUNTRIES.forEach(function(c){seen[c[0]]=1});
@@ -1424,6 +1566,7 @@ $('#v-ins').addEventListener('click',function(){setView('insights')});
 $('#b-new').addEventListener('click',function(){openForm(null)});
 $('#btn-look').addEventListener('click',function(){toggleLook(this)});
 $('#btn-k').addEventListener('click',openPalette);
+$('#btn-boxes').addEventListener('click',openBoxes);
 $('#btn-new').addEventListener('click',function(){openForm(null)});
 $('#btn-csv').addEventListener('click',exportCsv);
 $('#main').addEventListener('pointermove',function(e){ var c=e.target.closest&&e.target.closest('.card'); if(!c) return; var b=c.getBoundingClientRect(); c.style.setProperty('--mx',(e.clientX-b.left)+'px'); c.style.setProperty('--my',(e.clientY-b.top)+'px'); });
