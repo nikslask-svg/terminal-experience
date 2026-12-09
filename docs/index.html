@@ -150,6 +150,8 @@ ol.act li time{font-size:12px;font-variant-numeric:tabular-nums}
 ol.act li.login{cursor:default}
 @media (max-width:640px){.cal{gap:3px}.cal-d{min-height:54px;padding:4px}.cal-a,.cal-s{font-size:10px}}
 
+.shlist{display:flex;flex-direction:column;gap:4px;margin:8px 0}
+.shrow{font-size:13px;display:flex;gap:4px;align-items:center;cursor:pointer}
 .panel{border:1px dashed var(--line);border-radius:12px;padding:28px 20px;display:flex;flex-direction:column;gap:10px;align-items:flex-start;background:var(--surface)}
 .panel h2{font-size:18px;font-weight:600}
 .panel p{margin:0;max-width:60ch;color:var(--ink-2)}
@@ -627,7 +629,7 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.08em}
     <select id="f-reason-filter" class="ctl" aria-label="Λόγος"></select>
     <select id="f-status-filter" class="ctl" aria-label="Status" hidden></select>
     <button id="btn-boxes" class="btn" type="button" hidden>Boxes</button>
-    <button id="btn-paste" class="btn" type="button" hidden>Επικόλληση από Excel</button>
+    <button id="btn-paste" class="btn" type="button" hidden>Εισαγωγή από Excel</button>
     <button id="btn-csv" class="btn" type="button" hidden>Εξαγωγή CSV</button>
     <div class="seg" role="group" aria-label="Προβολή">
       <button id="v-board" type="button" aria-pressed="true">Board</button>
@@ -1269,6 +1271,80 @@ function parsePaste(text){
   });
   return {rows:rows,cols:cols,header:header};
 }
+
+/* ---------- Excel / CSV file reader (no libraries) ---------- */
+async function inflateRaw(u8){ var st=new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return new Uint8Array(await new Response(st).arrayBuffer()); }
+function unzip(buf){
+  var u=new Uint8Array(buf), dv=new DataView(buf), e=-1, i;
+  for(i=u.length-22;i>=Math.max(0,u.length-66000);i--){ if(dv.getUint32(i,true)===0x06054b50){e=i;break;} }
+  if(e<0) throw new Error('not a zip');
+  var n=dv.getUint16(e+10,true), p=dv.getUint32(e+16,true), files={}, dec=new TextDecoder();
+  for(i=0;i<n;i++){
+    if(dv.getUint32(p,true)!==0x02014b50) break;
+    var method=dv.getUint16(p+10,true), cs=dv.getUint32(p+20,true), nl=dv.getUint16(p+28,true), el=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), lho=dv.getUint32(p+42,true);
+    var name=dec.decode(u.subarray(p+46,p+46+nl));
+    files[name]={method:method,cs:cs,lho:lho};
+    p+=46+nl+el+cl;
+  }
+  return {has:function(nm){return !!files[nm]},read:async function(nm){
+    var f=files[nm]; if(!f) return null;
+    var ln=dv.getUint16(f.lho+26,true), le=dv.getUint16(f.lho+28,true), st=f.lho+30+ln+le, raw=u.subarray(st,st+f.cs);
+    var out=f.method===0?raw:await inflateRaw(raw); return dec.decode(out);
+  }};
+}
+function xmlDoc(t){ return new DOMParser().parseFromString(t,'application/xml'); }
+function colIdx(ref){ var m=/^([A-Z]+)/.exec(ref||''); if(!m) return 0; var n=0; for(var i=0;i<m[1].length;i++) n=n*26+(m[1].charCodeAt(i)-64); return n-1; }
+function isDateFmt(id,code){
+  if((id>=14&&id<=22)||(id>=27&&id<=36)||(id>=45&&id<=47)||(id>=50&&id<=58)) return true;
+  if(!code) return false; var c=code.replace(/"[^"]*"/g,'').replace(/\[[^\]]*\]/g,'').replace(/\\./g,''); return /[dmyh]/i.test(c)&&!/^[#0.,?% ]*$/.test(c);
+}
+async function readXlsx(buf){
+  var z=unzip(buf), shared=[], i;
+  var ss=await z.read('xl/sharedStrings.xml');
+  if(ss){ var sd=xmlDoc(ss).getElementsByTagName('si'); for(i=0;i<sd.length;i++){ var ts=sd[i].getElementsByTagName('t'), t=''; for(var j=0;j<ts.length;j++){ if(ts[j].parentNode.nodeName!=='rPh') t+=ts[j].textContent; } shared.push(t); } }
+  var dateXf=[], st=await z.read('xl/styles.xml');
+  if(st){ var sdoc=xmlDoc(st), custom={}, nf=sdoc.getElementsByTagName('numFmt'); for(i=0;i<nf.length;i++) custom[nf[i].getAttribute('numFmtId')]=nf[i].getAttribute('formatCode');
+    var cx=sdoc.getElementsByTagName('cellXfs')[0]; if(cx){ var xf=cx.getElementsByTagName('xf'); for(i=0;i<xf.length;i++){ var id=+xf[i].getAttribute('numFmtId'); dateXf.push(isDateFmt(id,custom[id])); } } }
+  var wb=xmlDoc(await z.read('xl/workbook.xml')), rels=xmlDoc(await z.read('xl/_rels/workbook.xml.rels')), relMap={};
+  [].forEach.call(rels.getElementsByTagName('Relationship'),function(r){ relMap[r.getAttribute('Id')]=r.getAttribute('Target'); });
+  var sheets=[], sh=wb.getElementsByTagName('sheet');
+  for(i=0;i<sh.length;i++){
+    var tg=relMap[sh[i].getAttribute('r:id')]; if(!tg) continue;
+    var path=tg.charAt(0)==='/'?tg.slice(1):'xl/'+tg.replace(/^\.\//,'');
+    var xml=await z.read(path); if(!xml) continue;
+    var rows=[], rs=xmlDoc(xml).getElementsByTagName('row');
+    for(var r=0;r<rs.length;r++){
+      var cs=rs[r].getElementsByTagName('c'), row=[];
+      for(var c=0;c<cs.length;c++){
+        var ce=cs[c], t=ce.getAttribute('t'), ix=colIdx(ce.getAttribute('r')), v='', ve=ce.getElementsByTagName('v')[0];
+        if(t==='inlineStr'){ v=[].map.call(ce.getElementsByTagName('t'),function(x){return x.textContent}).join(''); }
+        else if(ve){ v=ve.textContent;
+          if(t==='s') v=shared[+v]||''; else if(t==='b') v=v==='1'?'TRUE':'FALSE';
+          else if(t!=='str'&&t!=='e'&&v!==''&&dateXf[+ce.getAttribute('s')||0]&&isFinite(+v)){ var dt=new Date(Date.UTC(1899,11,30)+Math.floor(+v)*864e5); v=dt.toISOString().slice(0,10); } }
+        row[ix]=String(v);
+      }
+      var any=false; for(var k=0;k<row.length;k++){ if(row[k]==null) row[k]=''; else if(clean(row[k])) any=true; }
+      if(any) rows.push(row);
+    }
+    sheets.push({name:sh[i].getAttribute('name'),rows:rows});
+  }
+  return sheets;
+}
+function readCsv(text){
+  var first=text.split(/\r?\n/)[0]||'', d=first.indexOf('\t')>=0?'\t':(first.split(';').length>first.split(',').length?';':','), rows=[], row=[], f='', q=false;
+  for(var i=0;i<text.length;i++){ var ch=text[i];
+    if(q){ if(ch==='"'){ if(text[i+1]==='"'){f+='"';i++;} else q=false; } else f+=ch; }
+    else if(ch==='"') q=true; else if(ch===d){row.push(f);f='';} else if(ch==='\n'||ch==='\r'){ if(ch==='\r'&&text[i+1]==='\n') i++; row.push(f);f=''; if(row.some(function(x){return clean(x)})) rows.push(row); row=[]; }
+    else f+=ch; }
+  row.push(f); if(row.some(function(x){return clean(x)})) rows.push(row);
+  return [{name:'CSV',rows:rows}];
+}
+async function readFileRows(file){
+  var n=file.name.toLowerCase();
+  if(/\.xlsx$|\.xlsm$/.test(n)) return readXlsx(await file.arrayBuffer());
+  if(/\.xls$/.test(n)) throw new Error('Το παλιό .xls δεν υποστηρίζεται. Αποθήκευσέ το ως .xlsx ή .csv.');
+  return readCsv((await file.text()).replace(/^﻿/,''));
+}
 function openPaste(){
   lastFocus=document.activeElement;
   var ta=h('textarea',{id:'paste-ta',class:'ctl',rows:6,placeholder:'Επικόλλησε εδώ γραμμές από το Excel (Ctrl+V)…',style:'width:100%;font-family:var(--f-mono);font-size:12.5px;white-space:pre;overflow-x:auto'});
@@ -1289,6 +1365,36 @@ function openPaste(){
     if(rows.length>200) out.append(h('p',{class:'dim'},'Εμφανίζονται οι πρώτες 200 γραμμές από '+rows.length+'.'));
   }
   ta.addEventListener('input',refresh);
+  var loaded=[], shBox=h('div',{class:'shlist'});
+  function rebuild(){
+    var lines=[], hdr=false;
+    loaded.forEach(function(f){ f.sheets.forEach(function(sh){ if(!sh.on) return;
+      sh.rows.forEach(function(r,ri){
+        var txt=r.map(function(c){return clean(String(c).replace(/[\t\r\n]+/g,' '))}).join('\t');
+        if(ri===0){ var isH=r.map(function(c){return PASTE_ALIAS[normHead(c)]||''}).filter(Boolean).length>=2; if(isH){ if(hdr) return; hdr=true; } }
+        lines.push(txt);
+      }); }); });
+    ta.value=lines.join('\n'); refresh();
+  }
+  function drawSheets(){
+    shBox.textContent='';
+    loaded.forEach(function(f){ f.sheets.forEach(function(sh){
+      shBox.append(h('label',{class:'shrow'},h('input',{type:'checkbox',checked:sh.on,onchange:function(){sh.on=this.checked;rebuild()}}),' ',h('strong',null,f.name),' · ',sh.name,h('span',{class:'dim'},' · '+sh.rows.length+' γραμμές')));
+    }); });
+  }
+  var fi=h('input',{type:'file',accept:'.xlsx,.xlsm,.csv,.tsv,.txt',multiple:true,style:'display:none',onchange:async function(){
+    var files=[].slice.call(this.files||[]); this.value=''; if(!files.length) return;
+    pickBtn.disabled=true; pickBtn.textContent='Διαβάζω…';
+    try{
+      for(var i=0;i<files.length;i++){
+        var sheets=await readFileRows(files[i]); sheets.forEach(function(x){ x.on=x.rows.length>0; });
+        loaded.push({name:files[i].name,sheets:sheets});
+      }
+      drawSheets(); rebuild();
+    }catch(e){ toast((e&&e.message)||'Δεν διαβάστηκε το αρχείο',true); }
+    pickBtn.disabled=false; pickBtn.textContent='Επιλογή αρχείων Excel…';
+  }});
+  var pickBtn=h('button',{class:'btn',type:'button',onclick:function(){fi.click()}},'Επιλογή αρχείων Excel…');
   go.addEventListener('click',function(){
     var ok=parsed.rows.filter(function(r){return !r.errs.length}); if(!ok.length) return; go.disabled=true;
     (async function(){
@@ -1301,11 +1407,11 @@ function openPaste(){
     })();
   });
   var sheet=h('div',{class:'sheet wide',role:'dialog','aria-modal':'true','aria-labelledby':'sheet-title'},
-    h('div',{class:'sheet-head'},h('div',null,h('h2',{id:'sheet-title'},'Επικόλληση από Excel'),
-      h('div',{class:'dim'},'Επίλεξε γραμμές στο Excel, αντίγραψε (Ctrl+C) και επικόλλησε παρακάτω.')),
+    h('div',{class:'sheet-head'},h('div',null,h('h2',{id:'sheet-title'},'Εισαγωγή από Excel'),
+      h('div',{class:'dim'},'Διάλεξε αρχείο Excel/CSV ή επικόλλησε γραμμές (Ctrl+V).')),
       h('button',{class:'x',type:'button','aria-label':'Κλείσιμο',onclick:closeSheet},'×')),
     h('p',{class:'hint'},'Με επικεφαλίδες (Order Number, Country, Model, Serial Number, Return reason, Merchant, VAT, Case, Arrival date) οι στήλες αναγνωρίζονται αυτόματα. Χωρίς επικεφαλίδες η σειρά είναι: '+PASTE_ORDER.map(function(k){return PASTE_LABEL[k]}).join(' · ')+'.'),
-    ta,out,h('div',{class:'actions'},go,h('button',{class:'btn',type:'button',onclick:closeSheet},'Άκυρο')));
+    h('div',{class:'actions'},pickBtn,fi,h('span',{class:'dim'},'.xlsx ή .csv, ένα ή περισσότερα αρχεία. Κάθε φύλλο μπορεί να ενεργοποιηθεί ή να κλείσει.')),shBox,ta,out,h('div',{class:'actions'},go,h('button',{class:'btn',type:'button',onclick:closeSheet},'Άκυρο')));
   var scrim=$('#scrim'); scrim.textContent=''; scrim.append(sheet); scrim.hidden=false; ta.focus();
 }
 
@@ -1388,7 +1494,7 @@ function openPalette(){
   document.body.append(kpEl); inp.focus();
   function actions(){
     var a=[];
-    if(!RO&&!noDb){ a.push(['Νέο return','',function(){openForm(null)}],['Επικόλληση από Excel','',openPaste]); }
+    if(!RO&&!noDb){ a.push(['Νέο return','',function(){openForm(null)}],['Εισαγωγή από Excel','',openPaste]); }
     a.push(['Προβολή: Board','',function(){setView('board')}],['Προβολή: Λίστα','',function(){setView('list')}],['Προβολή: Αρχείο','',function(){setView('archive')}],['Προβολή: Insights','',function(){setView('insights')}],['Προβολή: Ημερολόγιο','',function(){setView('calendar')}],['Προβολή: Audit log','',function(){setView('activity')}],
       ['Χρειάζονται ενέργεια','',function(){state.attention=true;state.view=state.view==='board'?'list':state.view;renderAll();}],
       ['Θέμα: Φωτεινό','',function(){PREF.theme='light';applyPref(true)}],['Θέμα: Σκοτεινό','',function(){PREF.theme='dark';applyPref(true)}],['Θέμα: Αυτόματο','',function(){PREF.theme='auto';applyPref(true)}],
